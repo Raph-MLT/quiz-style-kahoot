@@ -1,8 +1,10 @@
 package game
 
 import (
+	"bytes"
 	"crypto/rand"
 	"errors"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -154,6 +156,79 @@ func TestJoin_R8_PseudoTaken(t *testing.T) {
 			}
 			if got := g.Players(); !slices.Equal(got, tc.wantPlayers) {
 				t.Errorf("Players() = %q, want %q", got, tc.wantPlayers)
+			}
+		})
+	}
+}
+
+// R10 : chaque joueur reçoit un token secret : 16 octets de la source, en hexadécimal (32 caractères).
+func TestJoin_R10_TokenFromSource(t *testing.T) {
+	g := NewGame("AB3X9K")
+	src := bytes.NewReader([]byte{0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
+		0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f})
+	got, err := g.Join("Raph", src)
+	if err != nil {
+		t.Fatalf("Join : erreur inattendue %v", err)
+	}
+	if want := "000102030405060708090a0b0c0d0e0f"; got != want {
+		t.Errorf("token = %q, want %q", got, want)
+	}
+}
+
+// R10 : avec crypto/rand, deux joueurs ont deux tokens différents de 32 caractères hexadécimaux.
+func TestJoin_R10_TokensAreDistinct(t *testing.T) {
+	hex32 := regexp.MustCompile(`^[0-9a-f]{32}$`)
+	g := NewGame("AB3X9K")
+	t1, err1 := g.Join("Raph", rand.Reader)
+	t2, err2 := g.Join("Léa", rand.Reader)
+	if err1 != nil || err2 != nil {
+		t.Fatalf("Join : erreurs inattendues %v, %v", err1, err2)
+	}
+	for _, tok := range []string{t1, t2} {
+		if !hex32.MatchString(tok) {
+			t.Errorf("token %q, want 32 caractères hexadécimaux", tok)
+		}
+	}
+	if t1 == t2 {
+		t.Errorf("les deux tokens sont identiques : %q", t1)
+	}
+}
+
+// R10 : si la source tombe en panne, on renvoie son erreur et le joueur n'est pas ajouté.
+func TestJoin_R10_SourceFails(t *testing.T) {
+	g := newGameWith(t, "Zoé")
+	tok, err := g.Join("Raph", errReader{})
+	if !errors.Is(err, errBoom) {
+		t.Errorf("err = %v, want errBoom", err)
+	}
+	if tok != "" {
+		t.Errorf("token = %q, want \"\"", tok)
+	}
+	if got, want := g.Players(), []string{"Zoé"}; !slices.Equal(got, want) {
+		t.Errorf("Players() = %q, want %q", got, want)
+	}
+}
+
+// R10 : un pseudo refusé ne consomme pas la source : l'erreur de validation passe avant
+// (la source est en panne ; si elle était lue, on obtiendrait errBoom).
+func TestJoin_R10_ValidationBeforeToken(t *testing.T) {
+	tests := []struct {
+		name    string
+		pseudo  string
+		wantErr error
+	}{
+		{"pseudo vide", "", ErrInvalidPseudo},
+		{"pseudo déjà pris", "zoé", ErrPseudoTaken},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			g := newGameWith(t, "Zoé")
+			tok, err := g.Join(tc.pseudo, errReader{})
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("err = %v, want %v", err, tc.wantErr)
+			}
+			if tok != "" {
+				t.Errorf("token = %q, want \"\"", tok)
 			}
 		})
 	}
