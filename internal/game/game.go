@@ -9,6 +9,15 @@ const (
 	Lobby
 )
 
+// String rend les messages d'échec lisibles (« Lobby » au lieu de « 1 »).
+func (s State) String() string {
+	switch s {
+	case Lobby:
+		return "Lobby"
+	}
+	return "inconnu"
+}
+
 // Game est une partie de quiz.
 type Game struct {
 	code  string

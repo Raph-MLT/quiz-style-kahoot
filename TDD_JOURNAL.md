@@ -23,8 +23,16 @@
 - **🟢 Vert** : une boucle d'au plus 11 tours qui appelle `NewCode` et renvoie le premier code libre, sinon `ErrTooManyCollisions`.
 - **🔵 Refacto** : le `11` écrit en dur est devenu la constante `maxCodeAttempts`.
 
+## Cycle R4 : nouvelle partie en Lobby
+- **Décision** : la valeur 0 de `State` veut dire « inconnu », pour qu'une partie vide (valeur zéro) ne soit jamais en `Lobby` par accident.
+- **Test** : `TestNewGame_R4` (état, code, nombre de joueurs).
+- **🔴 Rouge** : `State() = 0, want 1`, `Code() = "", want "AB3X9K"`, `PlayerCount() = -1, want 0`.
+- **🟢 Vert** : la struct `Game {code, state}`, et `NewGame` qui met l'état à `Lobby`. `PlayerCount` renvoie 0 en dur, en attendant R5.
+- **🔵 Refacto** : la méthode `State.String()` rend les messages d'échec lisibles.
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
 | R1 | `TestNewCode_R1_FixedBytes`, `TestCodeAlphabet_R1_NoAmbiguousChars`, `TestNewCode_R1_CryptoRand`, `TestNewCode_R1_SourceFails` |
 | R2 | `TestUniqueCode_R2`, `TestUniqueCode_R2_SourceFails` |
+| R4 | `TestNewGame_R4` |
