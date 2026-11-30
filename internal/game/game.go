@@ -14,6 +14,7 @@ var (
 	ErrInvalidPseudo     = errors.New("pseudo invalide : 1 à 20 caractères")               // R7
 	ErrPseudoTaken       = errors.New("pseudo déjà pris dans cette partie")                // R8
 	ErrInvalidTransition = errors.New("action impossible dans l'état actuel de la partie") // R12
+	ErrNoPlayers         = errors.New("stub")
 )
 
 // State est l'état d'une partie. La valeur 0 veut dire « inconnu » :

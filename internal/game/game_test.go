@@ -305,3 +305,38 @@ func TestTransitions_R12_R15(t *testing.T) {
 		})
 	}
 }
+
+// R13 : démarrer une partie sans joueur → ErrNoPlayers, et la partie reste en Lobby.
+func TestStart_R13_NoPlayers(t *testing.T) {
+	t.Run("0 joueur : refusé, reste en Lobby", func(t *testing.T) {
+		g := NewGame("AB3X9K", testHost, twoQuestions)
+		if err := g.Start(testHost); !errors.Is(err, ErrNoPlayers) {
+			t.Errorf("Start err = %v, want %v", err, ErrNoPlayers)
+		}
+		if got, want := g.State(), Lobby; got != want {
+			t.Errorf("State() = %v, want %v", got, want)
+		}
+	})
+	t.Run("refus puis 1 joueur rejoint : Start réussit", func(t *testing.T) {
+		g := NewGame("AB3X9K", testHost, twoQuestions)
+		_ = g.Start(testHost) // refusé : 0 joueur (vérifié dans le cas précédent)
+		if _, err := g.Join("Raph", rand.Reader); err != nil {
+			t.Fatalf("Join après refus : erreur inattendue %v", err)
+		}
+		if err := g.Start(testHost); err != nil {
+			t.Errorf("Start err = %v, want nil", err)
+		}
+		if got, want := g.State(), QuestionOpen; got != want {
+			t.Errorf("State() = %v, want %v", got, want)
+		}
+	})
+	t.Run("1 joueur (limite) : Start réussit", func(t *testing.T) {
+		g := newGameWith(t, "Raph")
+		if err := g.Start(testHost); err != nil {
+			t.Errorf("Start err = %v, want nil", err)
+		}
+		if got, want := g.State(), QuestionOpen; got != want {
+			t.Errorf("State() = %v, want %v", got, want)
+		}
+	})
+}
