@@ -340,3 +340,68 @@ func TestStart_R13_NoPlayers(t *testing.T) {
 		}
 	})
 }
+
+// R14 : seul l'hôte (bon token) peut démarrer et passer à la suite ; sinon ErrNotHost,
+// et ni l'état ni la question en cours ne changent.
+// Le token "<joueur>" est remplacé par le vrai token du joueur Raph.
+func TestHostOnly_R14(t *testing.T) {
+	tests := []struct {
+		name      string
+		gameHost  string   // token hôte donné à NewGame
+		setup     []string // actions faites avec le bon token, avant le test
+		action    string
+		token     string
+		wantState State
+		wantIndex int // -1 : pas vérifié (Lobby, Finished)
+	}{
+		{"Start, token vide", testHost, nil, "start", "", Lobby, -1},
+		{"Start, faux token", testHost, nil, "start", "pirate", Lobby, -1},
+		{"Start, token d'un joueur", testHost, nil, "start", "<joueur>", Lobby, -1},
+		{"Start, bon token en majuscules", testHost, nil, "start", "HOST-TOKEN", Lobby, -1},
+		{"Next, faux token, question ouverte", testHost, []string{"start"}, "next", "pirate", QuestionOpen, 0},
+		{"Next, faux token, question fermée", testHost, []string{"start", "next"}, "next", "pirate", QuestionClosed, 0},
+		{"Next, faux token, partie terminée (token vérifié avant l'état)", testHost,
+			[]string{"start", "next", "next", "next", "next"}, "next", "pirate", Finished, -1},
+		{"partie avec token hôte vide : Start(\"\") refusé", "", nil, "start", "", Lobby, -1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			g := NewGame("AB3X9K", tc.gameHost, twoQuestions)
+			playerTok, err := g.Join("Raph", rand.Reader)
+			if err != nil {
+				t.Fatalf("Join : erreur inattendue %v", err)
+			}
+			for i, a := range tc.setup {
+				var err error
+				if a == "start" {
+					err = g.Start(testHost)
+				} else {
+					err = g.Next(testHost)
+				}
+				if err != nil {
+					t.Fatalf("setup[%d] %s : erreur inattendue %v", i, a, err)
+				}
+			}
+			tok := tc.token
+			if tok == "<joueur>" {
+				tok = playerTok
+			}
+			if tc.action == "start" {
+				err = g.Start(tok)
+			} else {
+				err = g.Next(tok)
+			}
+			if !errors.Is(err, ErrNotHost) {
+				t.Errorf("%s(%q) err = %v, want %v", tc.action, tok, err, ErrNotHost)
+			}
+			if got := g.State(); got != tc.wantState {
+				t.Errorf("State() = %v, want %v", got, tc.wantState)
+			}
+			if tc.wantIndex >= 0 {
+				if got := g.CurrentQuestion(); got != tc.wantIndex {
+					t.Errorf("CurrentQuestion() = %d, want %d", got, tc.wantIndex)
+				}
+			}
+		})
+	}
+}
