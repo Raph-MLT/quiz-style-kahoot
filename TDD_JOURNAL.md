@@ -16,7 +16,15 @@
 - **🟢 Vert** : `NewCode(r io.Reader)` lit 6 octets avec `io.ReadFull` et transforme chacun en `codeAlphabet[octet % 31]`. Le test bidon `TestSetup` a été supprimé.
 - **🔵 Refacto** : le `6` écrit en dur est devenu la constante `codeLength`.
 
+## Cycle R2 : code unique
+- **Décision** : 11 essais au maximum (10 collisions puis un dernier essai), choisi par l'utilisateur.
+- **Tests** : `TestUniqueCode_R2` (4 cas : 0, 1, 10 et 11 collisions, avec comptage des appels à `exists`), `TestUniqueCode_R2_SourceFails`.
+- **🔴 Rouge** : le stub renvoyait `"", nil`. Exemples d'échecs : `UniqueCode = "", want "CCCCCC"`, `exists appelé 0 fois, want 11`.
+- **🟢 Vert** : une boucle d'au plus 11 tours qui appelle `NewCode` et renvoie le premier code libre, sinon `ErrTooManyCollisions`.
+- **🔵 Refacto** : le `11` écrit en dur est devenu la constante `maxCodeAttempts`.
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
 | R1 | `TestNewCode_R1_FixedBytes`, `TestCodeAlphabet_R1_NoAmbiguousChars`, `TestNewCode_R1_CryptoRand`, `TestNewCode_R1_SourceFails` |
+| R2 | `TestUniqueCode_R2`, `TestUniqueCode_R2_SourceFails` |
