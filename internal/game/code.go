@@ -1,6 +1,9 @@
 package game
 
-import "io"
+import (
+	"errors"
+	"io"
+)
 
 // codeAlphabet : chiffres et majuscules, sans 0 O 1 I L (R1).
 const codeAlphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
@@ -18,4 +21,12 @@ func NewCode(r io.Reader) (string, error) {
 		buf[i] = codeAlphabet[int(b)%len(codeAlphabet)]
 	}
 	return string(buf), nil
+}
+
+// ErrTooManyCollisions : stub.
+var ErrTooManyCollisions = errors.New("stub")
+
+// UniqueCode : stub, sera écrit à l'étape VERT.
+func UniqueCode(r io.Reader, exists func(string) bool) (string, error) {
+	return "", nil
 }

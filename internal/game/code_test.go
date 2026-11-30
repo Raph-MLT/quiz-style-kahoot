@@ -105,3 +105,72 @@ func TestNewCode_R1_SourceFails(t *testing.T) {
 		t.Errorf("err = %v, want errors.Is(err, errBoom)", err)
 	}
 }
+
+// attemptsSource fournit n essais : l'essai k donne 6 octets valant k,
+// donc le code "caractère d'index k" répété 6 fois.
+func attemptsSource(n int) io.Reader {
+	var b []byte
+	for k := 0; k < n; k++ {
+		b = append(b, bytes.Repeat([]byte{byte(k)}, 6)...)
+	}
+	return bytes.NewReader(b)
+}
+
+// R2 : le code est unique ; on regénère en cas de collision ; 11 essais au maximum
+// (10 collisions puis un dernier essai), ensuite ErrTooManyCollisions.
+// Codes par essai, écrits à la main : 0→222222 1→333333 2→444444 3→555555 4→666666
+// 5→777777 6→888888 7→999999 8→AAAAAA 9→BBBBBB 10→CCCCCC 11→DDDDDD
+func TestUniqueCode_R2(t *testing.T) {
+	first10 := []string{"222222", "333333", "444444", "555555", "666666",
+		"777777", "888888", "999999", "AAAAAA", "BBBBBB"}
+	tests := []struct {
+		name      string
+		taken     []string
+		attempts  int // nombre d'essais disponibles dans la source
+		want      string
+		wantErr   error
+		wantCalls int
+	}{
+		{"aucune collision", nil, 12, "222222", nil, 1},
+		{"1 collision", []string{"222222"}, 12, "333333", nil, 2},
+		{"10 collisions puis libre au 11e essai", first10, 12, "CCCCCC", nil, 11},
+		{"11 collisions : erreur, pas de 12e essai", append(first10, "CCCCCC"), 12, "", ErrTooManyCollisions, 11},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			takenSet := map[string]bool{}
+			for _, c := range tc.taken {
+				takenSet[c] = true
+			}
+			calls := 0
+			exists := func(code string) bool { calls++; return takenSet[code] }
+
+			got, err := UniqueCode(attemptsSource(tc.attempts), exists)
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("err = %v, want %v", err, tc.wantErr)
+			}
+			if got != tc.want {
+				t.Errorf("UniqueCode = %q, want %q", got, tc.want)
+			}
+			if calls != tc.wantCalls {
+				t.Errorf("exists appelé %d fois, want %d", calls, tc.wantCalls)
+			}
+		})
+	}
+}
+
+// R2 : si la source tombe en panne, on renvoie son erreur sans consulter exists.
+func TestUniqueCode_R2_SourceFails(t *testing.T) {
+	calls := 0
+	exists := func(string) bool { calls++; return false }
+	got, err := UniqueCode(errReader{}, exists)
+	if !errors.Is(err, errBoom) {
+		t.Errorf("err = %v, want errBoom", err)
+	}
+	if got != "" {
+		t.Errorf("UniqueCode = %q, want \"\"", got)
+	}
+	if calls != 0 {
+		t.Errorf("exists appelé %d fois, want 0", calls)
+	}
+}
