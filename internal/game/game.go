@@ -12,11 +12,12 @@ import (
 
 // Erreurs métier de la partie.
 var (
-	ErrInvalidPseudo     = errors.New("pseudo invalide : 1 à 20 caractères")               // R7
-	ErrPseudoTaken       = errors.New("pseudo déjà pris dans cette partie")                // R8
-	ErrInvalidTransition = errors.New("action impossible dans l'état actuel de la partie") // R12
-	ErrNoPlayers         = errors.New("impossible de démarrer : aucun joueur")             // R13
-	ErrNotHost           = errors.New("action réservée à l'hôte de la partie")             // R14
+	ErrInvalidPseudo      = errors.New("pseudo invalide : 1 à 20 caractères")               // R7
+	ErrPseudoTaken        = errors.New("pseudo déjà pris dans cette partie")                // R8
+	ErrInvalidTransition  = errors.New("action impossible dans l'état actuel de la partie") // R12
+	ErrNoPlayers          = errors.New("impossible de démarrer : aucun joueur")             // R13
+	ErrNotHost            = errors.New("action réservée à l'hôte de la partie")             // R14
+	ErrGameAlreadyStarted = errors.New("stub")
 )
 
 // State est l'état d'une partie. La valeur 0 veut dire « inconnu » :

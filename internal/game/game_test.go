@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/rand"
 	"errors"
+	"io"
 	"regexp"
 	"slices"
 	"strings"
@@ -396,4 +397,53 @@ func TestHostOnly_R14(t *testing.T) {
 			}
 		})
 	}
+}
+
+// R9 : on ne rejoint qu'en Lobby, sinon ErrGameAlreadyStarted (vérifié avant le pseudo et
+// avant la source aléatoire). La liste des joueurs ne change pas.
+func TestJoin_R9_OnlyInLobby(t *testing.T) {
+	tests := []struct {
+		name        string
+		setup       []string
+		pseudo      string
+		src         io.Reader
+		wantErr     error
+		wantPlayers []string
+	}{
+		{"partie en Question", []string{"start"}, "Léa", rand.Reader, ErrGameAlreadyStarted, []string{"Raph"}},
+		{"question fermée", []string{"start", "next"}, "Léa", rand.Reader, ErrGameAlreadyStarted, []string{"Raph"}},
+		{"partie terminée", []string{"start", "next", "next", "next", "next"}, "Léa", rand.Reader, ErrGameAlreadyStarted, []string{"Raph"}},
+		{"pseudo invalide en Question : l'état passe avant", []string{"start"}, "", rand.Reader, ErrGameAlreadyStarted, []string{"Raph"}},
+		{"source en panne en Question : non lue", []string{"start"}, "Léa", errReader{}, ErrGameAlreadyStarted, []string{"Raph"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			g := newGameWith(t, "Raph")
+			for i, a := range tc.setup {
+				if err := act(g, a, testHost); err != nil {
+					t.Fatalf("setup[%d] %s : erreur inattendue %v", i, a, err)
+				}
+			}
+			tok, err := g.Join(tc.pseudo, tc.src)
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("Join err = %v, want %v", err, tc.wantErr)
+			}
+			if tok != "" {
+				t.Errorf("token = %q, want \"\"", tok)
+			}
+			if got := g.Players(); !slices.Equal(got, tc.wantPlayers) {
+				t.Errorf("Players() = %q, want %q", got, tc.wantPlayers)
+			}
+		})
+	}
+	t.Run("Lobby après un Start refusé : on peut rejoindre", func(t *testing.T) {
+		g := newGameWith(t, "Raph")
+		_ = g.Start("pirate") // refusé (R14)
+		if _, err := g.Join("Léa", rand.Reader); err != nil {
+			t.Errorf("Join err = %v, want nil", err)
+		}
+		if got, want := g.Players(), []string{"Raph", "Léa"}; !slices.Equal(got, want) {
+			t.Errorf("Players() = %q, want %q", got, want)
+		}
+	})
 }
