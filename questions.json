@@ -1,0 +1,7 @@
+[
+  {"text": "Combien font 7 × 8 ?", "choices": ["54", "56", "64", "48"], "answer": 1},
+  {"text": "Quelle est la capitale de l'Australie ?", "choices": ["Sydney", "Melbourne", "Canberra"], "answer": 2},
+  {"text": "Go a été créé chez…", "choices": ["Google", "Mozilla"], "answer": 0},
+  {"text": "Combien d'octets dans un kilooctet (Ko, au sens SI) ?", "choices": ["1000", "1024", "512", "100"], "answer": 0},
+  {"text": "Quel mot-clé lance une goroutine en Go ?", "choices": ["async", "go", "spawn", "thread"], "answer": 1}
+]
