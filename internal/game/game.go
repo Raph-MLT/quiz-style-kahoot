@@ -1,6 +1,7 @@
 package game
 
 import (
+	"errors"
 	"io"
 	"slices"
 )
@@ -48,3 +49,6 @@ func (g *Game) Join(pseudo string, src io.Reader) (string, error) {
 
 // Players renvoie une copie des pseudos, dans l'ordre d'arrivée.
 func (g *Game) Players() []string { return slices.Clone(g.players) }
+
+// ErrInvalidPseudo : stub.
+var ErrInvalidPseudo = errors.New("stub")

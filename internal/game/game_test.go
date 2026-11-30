@@ -2,7 +2,9 @@ package game
 
 import (
 	"crypto/rand"
+	"errors"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -73,5 +75,45 @@ func TestPlayers_R5_ReturnsCopy(t *testing.T) {
 	p[0] = "Pirate"
 	if got, want := g.Players(), []string{"Raph"}; !slices.Equal(got, want) {
 		t.Errorf("Players() = %q, want %q", got, want)
+	}
+}
+
+// R7 : pseudo nettoyé (espaces autour retirés), puis 1 à 20 caractères, sinon ErrInvalidPseudo.
+// Chaque cas part d'une partie qui contient déjà "Zoé" : après un refus, elle doit rester seule.
+func TestJoin_R7_PseudoValidation(t *testing.T) {
+	letters20 := "abcdefghijklmnopqrst" // 20 lettres comptées à la main
+	tests := []struct {
+		name        string
+		pseudo      string
+		wantErr     error
+		wantPlayers []string
+	}{
+		{"normal", "Raph", nil, []string{"Zoé", "Raph"}},
+		{"espaces autour retirés", "  Raph  ", nil, []string{"Zoé", "Raph"}},
+		{"espace au milieu gardé", "Raph M", nil, []string{"Zoé", "Raph M"}},
+		{"1 caractère (minimum)", "A", nil, []string{"Zoé", "A"}},
+		{"20 caractères (maximum)", letters20, nil, []string{"Zoé", letters20}},
+		{"21 caractères (maximum + 1)", letters20 + "u", ErrInvalidPseudo, []string{"Zoé"}},
+		{"20 caractères + espaces autour", "  " + letters20 + "  ", nil, []string{"Zoé", letters20}},
+		{"20 é (20 caractères, 40 octets)", strings.Repeat("é", 20), nil, []string{"Zoé", strings.Repeat("é", 20)}},
+		{"21 é", strings.Repeat("é", 21), ErrInvalidPseudo, []string{"Zoé"}},
+		{"vide", "", ErrInvalidPseudo, []string{"Zoé"}},
+		{"espaces seuls", "   ", ErrInvalidPseudo, []string{"Zoé"}},
+		{"tabulation et retour à la ligne seuls", "\t\n", ErrInvalidPseudo, []string{"Zoé"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			g := NewGame("AB3X9K")
+			if _, err := g.Join("Zoé", rand.Reader); err != nil {
+				t.Fatalf("Join(Zoé) : erreur inattendue %v", err)
+			}
+			_, err := g.Join(tc.pseudo, rand.Reader)
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("Join(%q) err = %v, want %v", tc.pseudo, err, tc.wantErr)
+			}
+			if got := g.Players(); !slices.Equal(got, tc.wantPlayers) {
+				t.Errorf("Players() = %q, want %q", got, tc.wantPlayers)
+			}
+		})
 	}
 }
