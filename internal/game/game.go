@@ -17,7 +17,7 @@ var (
 	ErrInvalidTransition  = errors.New("action impossible dans l'état actuel de la partie") // R12
 	ErrNoPlayers          = errors.New("impossible de démarrer : aucun joueur")             // R13
 	ErrNotHost            = errors.New("action réservée à l'hôte de la partie")             // R14
-	ErrGameAlreadyStarted = errors.New("stub")
+	ErrGameAlreadyStarted = errors.New("la partie a déjà commencé")                         // R9
 )
 
 // State est l'état d'une partie. La valeur 0 veut dire « inconnu » :
@@ -74,8 +74,11 @@ func (g *Game) Code() string { return g.code }
 
 func (g *Game) PlayerCount() int { return len(g.players) }
 
-// Join valide le pseudo (R7, R8), puis ajoute le joueur et renvoie son token secret (R5, R10).
+// Join vérifie l'état (R9), valide le pseudo (R7, R8), puis ajoute le joueur et renvoie son token secret (R5, R10).
 func (g *Game) Join(pseudo string, src io.Reader) (string, error) {
+	if g.state != Lobby {
+		return "", ErrGameAlreadyStarted
+	}
 	pseudo = strings.TrimSpace(pseudo)
 	if n := utf8.RuneCountInString(pseudo); n < minPseudoLen || n > maxPseudoLen {
 		return "", ErrInvalidPseudo

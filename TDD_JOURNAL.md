@@ -102,6 +102,13 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 - **🟢 Vert** : la méthode `isHost(token)`, appelée en premier dans `Start` et `Next`.
 - **🔵 Refacto** : la fonction d'aide de test `act(g, action, token)` remplace le code répété dans R12 et R14. Aucune assertion n'a été modifiée.
 
+## Cycle R9 : rejoindre seulement en Lobby
+- **Décision** : l'état est vérifié en premier (avant le pseudo et la source aléatoire).
+- **Test** : `TestJoin_R9_OnlyInLobby` (Question, QuestionClosed, Finished, pseudo invalide en Question, source en panne en Question, Lobby après un Start refusé).
+- **🔴 Rouge** : `Join err = <nil>`, `Players() = ["Raph" "Léa"], want ["Raph"]`, `Join err = pseudo invalide…, want ErrGameAlreadyStarted`.
+- **🟢 Vert** : `if g.state != Lobby { return "", ErrGameAlreadyStarted }` au début de `Join`.
+- **🔵 Refacto** : rien.
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
@@ -117,3 +124,4 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 | R15 | `TestTransitions_R12_R15` (cas « R15 : … ») |
 | R13 | `TestStart_R13_NoPlayers` |
 | R14 | `TestHostOnly_R14` |
+| R9 | `TestJoin_R9_OnlyInLobby` |
