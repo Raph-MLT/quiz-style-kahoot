@@ -48,10 +48,16 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 - **🟢 Vert** : un champ `players []string`, dans lequel `Join` fait un `append`.
 - **🔵 Refacto** : rien. Défaut noté : `Players()` expose la slice interne (une correction demande d'abord un test).
 
+## Cycle R5 bis : Players renvoie une copie
+- **Test** : `TestPlayers_R5_ReturnsCopy` (on modifie la liste reçue, la partie ne doit pas changer).
+- **🔴 Rouge** : `Players() = ["Pirate"], want ["Raph"]`.
+- **🟢 Vert** : `slices.Clone(g.players)`.
+- **🔵 Refacto** : rien.
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
 | R1 | `TestNewCode_R1_FixedBytes`, `TestCodeAlphabet_R1_NoAmbiguousChars`, `TestNewCode_R1_CryptoRand`, `TestNewCode_R1_SourceFails` |
 | R2 | `TestUniqueCode_R2`, `TestUniqueCode_R2_SourceFails` |
 | R4 | `TestNewGame_R4` |
-| R5 | `TestJoin_R5`, `TestJoin_R5_GamesAreIndependent` (le cas « code inconnu » sera testé dans le store) |
+| R5 | `TestJoin_R5`, `TestJoin_R5_GamesAreIndependent`, `TestPlayers_R5_ReturnsCopy` (le cas « code inconnu » sera testé dans le store) |
