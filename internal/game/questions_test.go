@@ -94,3 +94,35 @@ func TestQuestionsFile_R16_IsValid(t *testing.T) {
 		t.Errorf("questions.json contient %d questions, want au moins 3", len(got))
 	}
 }
+
+// R16 : ValidateQuestions applique les mêmes règles à des questions déjà en mémoire
+// (celles générées à partir d'un PDF).
+func TestValidateQuestions_R16(t *testing.T) {
+	ok := Question{Text: "Q", Choices: []string{"a", "b"}, Answer: 1}
+	tests := []struct {
+		name    string
+		in      []Question
+		wantMsg string // "" : valide
+	}{
+		{"valide", []Question{ok, {Text: "Q2", Choices: []string{"a", "b", "c", "d"}, Answer: 3}}, ""},
+		{"aucune question", nil, "aucune question"},
+		{"1 seul choix", []Question{{Text: "Q", Choices: []string{"a"}, Answer: 0}}, "question 1 : 1 choix"},
+		{"bonne réponse hors limites en 2e question", []Question{ok, {Text: "Q2", Choices: []string{"a", "b"}, Answer: 5}}, "question 2 : bonne réponse 5 hors limites"},
+		{"bonne réponse négative", []Question{{Text: "Q", Choices: []string{"a", "b"}, Answer: -1}}, "question 1 : bonne réponse -1 hors limites"},
+		{"texte vide", []Question{{Text: " ", Choices: []string{"a", "b"}}}, "question 1 : texte vide"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			err := ValidateQuestions(tc.in)
+			if tc.wantMsg == "" {
+				if err != nil {
+					t.Errorf("err = %v, want nil", err)
+				}
+				return
+			}
+			if !errors.Is(err, ErrInvalidQuiz) || !strings.Contains(err.Error(), tc.wantMsg) {
+				t.Errorf("err = %v, want ErrInvalidQuiz contenant %q", err, tc.wantMsg)
+			}
+		})
+	}
+}

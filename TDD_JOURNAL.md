@@ -195,6 +195,15 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 ## Couverture finale du MVP
 `internal/game` 96,2 % · `internal/store` 96,6 % · `internal/web` 93,9 % · `go vet` et `gofmt` propres · `go test ./... -race` vert.
 
+## Fonctionnalité : quiz à partir d'un cours PDF
+- **Décisions de l'utilisateur** : le SDK officiel Go est la seule dépendance (il demande Go 1.25), la clé API passe par la variable `ANTHROPIC_API_KEY`, l'hôte choisit de 5 à 15 questions, et on fait la fonctionnalité avant le test manuel du MVP.
+- **Refacto préparatoire** : `ValidateQuestions` est extrait de `LoadQuestions`. Les questions de l'IA passent ainsi exactement par les mêmes contrôles (R16). Tous les tests sont restés verts.
+- **quizgen 🔴/🟢** : `TestGenerate_Request` (modèle `claude-opus-5-5`, PDF en base64 dans un bloc `document`, « exactement N questions », `output_config.format` en `json_schema`, `fallbacks: "default"` et le beta correspondant), `TestGenerate_Questions` (n exact, coupé à n), `TestGenerate_Errors` (R16 non respecté, aucune question, refus, `max_tokens`, texte qui n'est pas du JSON, erreur 500). L'API est un **faux serveur `httptest`** : aucun appel payant.
+- **web 🔴/🟢** : `TestHome_PDFForm`, `TestCreateFromPDF_OK` (l'IA reçoit le fichier exact et n, et la partie contient les questions générées), `TestCreateFromPDF_BadInput` (pas un PDF, fichier vide ou absent, n = 4 / 16 / illisible / absent → 400, **l'IA n'est pas appelée**), `TestCreateFromPDF_TooBig` (413), `TestCreateFromPDF_GeneratorFails` (502, aucune partie), `TestCreateFromPDF_Disabled` (503).
+- **✅ Mutations** (7) : pas de contrôle « %PDF- », n = 16 accepté, partie créée malgré l'échec de l'IA, questions de l'IA non validées, refus ignoré, pas de coupe à n → rouges. **« Pas de `MaxBytesReader` » a survécu** (le 413 restait correct grâce au 2e contrôle, mais le serveur lisait tout l'envoi). **Test ajouté** : `TestCreateFromPDF_StopsReadingHugeUpload`, qui compte les octets lus pendant l'envoi de 40 Mo. Il rougit avec la mutation (41 943 415 octets lus).
+- **Test ajouté après coup** : `TestValidateQuestions_R16`. Il était vert dès le départ, puisque le code venait de la refacto. Il a été ajouté parce que la couverture de `game` était tombée à 92,7 %.
+- **Non testé** : un vrai appel à l'API, puisqu'il faudrait une clé et que ce serait payant.
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
@@ -212,7 +221,7 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 | R13 | `TestStart_R13_NoPlayers` |
 | R14 | `TestHostOnly_R14` |
 | R9 | `TestJoin_R9_OnlyInLobby` |
-| R16 | `TestLoadQuestions_R16_Valid`, `TestLoadQuestions_R16_Invalid`, `TestLoadQuestions_R16_Limits`, `TestQuestionsFile_R16_IsValid` |
+| R16 | `TestValidateQuestions_R16`, `TestLoadQuestions_R16_Valid`, `TestLoadQuestions_R16_Invalid`, `TestLoadQuestions_R16_Limits`, `TestQuestionsFile_R16_IsValid` |
 | R17 | `TestAnswer_R17_R18` (cas « R17 ») |
 | R18 | `TestAnswer_R17_R18` (cas « R18 ») |
 | R19 | `TestAnswer_R19_OnlyOnce` |
@@ -225,3 +234,4 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 | Sécurité : bonne réponse cachée | `TestRevealedAnswer`, `TestScores_R21_HiddenWhileOpen`, `TestAnswerHiddenUntilClosed` |
 | HTTP : codes et pages d'erreur | `TestJoin_HTTP`, `TestHostRoutes_R14`, `TestStart_R13_HTTP`, `TestAnswer_HTTP`, `TestLeaderboard_HTTP`, `TestPlayView_Forbidden` |
 | Sécurité : XSS et cookies | `TestPseudoIsEscaped`, `TestCreateGame_R1_R3_R4`, `TestJoin_HTTP` (HttpOnly) |
+| Quiz par PDF | `TestGenerate_Request`, `TestGenerate_Questions`, `TestGenerate_Errors`, `TestHome_PDFForm`, `TestCreateFromPDF_*` |

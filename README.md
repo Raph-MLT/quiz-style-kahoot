@@ -1,12 +1,12 @@
 # Quiz multijoueur (style Kahoot) en Go
 
-Un hôte crée une partie et obtient un code de 6 caractères. Les joueurs la rejoignent avec ce code et un pseudo, puis répondent aux questions depuis leur navigateur. Toute la logique tourne sur le serveur (Go, bibliothèque standard uniquement). Les pages HTML sont rendues côté serveur, sans JavaScript.
+Un hôte crée une partie et obtient un code de 6 caractères. Les questions viennent soit de `questions.json`, soit d'un **cours en PDF** que l'IA transforme en quiz. Les joueurs rejoignent la partie avec le code et un pseudo, puis répondent depuis leur navigateur. Toute la logique tourne sur le serveur, en Go. La seule dépendance est le SDK officiel Anthropic, utilisé uniquement pour la génération par PDF. Les pages HTML sont rendues côté serveur, sans JavaScript.
 
 Le projet a été construit en TDD strict (rouge → vert → refacto). Chaque cycle est décrit dans [`TDD_JOURNAL.md`](TDD_JOURNAL.md).
 
 ## Lancer le serveur
 
-Il faut Go 1.22 ou plus récent.
+Il faut Go 1.25 ou plus récent (version demandée par le SDK Anthropic).
 
 ```bash
 go run ./cmd/server
@@ -18,13 +18,25 @@ Ensuite, ouvrir <http://localhost:8080>. Options disponibles :
 go run ./cmd/server -addr :9000 -questions mes_questions.json
 ```
 
+## Créer un quiz à partir d'un cours PDF
+
+1. Crée une clé API sur <https://console.anthropic.com> (c'est payant : compte environ 0,15 $ pour un cours de 20 pages).
+2. Lance le serveur avec la clé :
+   ```bash
+   ANTHROPIC_API_KEY=sk-ant-... go run ./cmd/server
+   ```
+   Le terminal affiche `Création de quiz par PDF : activée`. Sans la clé, le formulaire PDF de l'accueil est remplacé par un message, et le reste du jeu fonctionne normalement.
+3. Sur l'accueil, dans « Créer un quiz à partir d'un cours », choisis le PDF (20 Mo maximum) et le nombre de questions (de 5 à 15), puis clique sur **Générer le quiz**. Compte jusqu'à une minute d'attente. Tu arrives ensuite sur la page hôte, comme avec une partie normale.
+
+Le PDF est envoyé à l'API Claude (modèle `claude-opus-5-5`). L'IA doit répondre dans un format JSON imposé, puis ses questions passent **les mêmes contrôles que `questions.json`** (R16) : de 2 à 4 choix, une bonne réponse dans les limites, pas de texte vide. Si l'IA refuse ou se trompe de format, la partie n'est pas créée et une page d'erreur s'affiche.
+
 ## Lancer les tests
 
 ```bash
 go test ./... -race -cover
 ```
 
-Couverture au moment du MVP : `internal/game` 96,2 %, `internal/store` 96,6 %, `internal/web` 93,9 %. `cmd/server` n'est pas testé : il ne fait que démarrer le serveur.
+Les tests ne font **aucun appel payant** : l'API Claude est remplacée par un faux serveur `httptest`. `cmd/server` n'est pas testé : il ne fait que démarrer le serveur.
 
 ## Organisation
 
@@ -33,6 +45,7 @@ Couverture au moment du MVP : `internal/game` 96,2 %, `internal/store` 96,6 %, `
 | `cmd/server` | Démarrage uniquement : charge `questions.json`, puis lance le serveur HTTP. |
 | `internal/game` | Logique pure, sans `net/http` : code de partie, joueurs, états, réponses, score, classement. |
 | `internal/store` | Les parties en mémoire, protégées par un `sync.Mutex`. |
+| `internal/quizgen` | Transforme un PDF en questions avec l'API Claude, puis valide le résultat (R16). |
 | `internal/web` | Handlers HTTP, templates `html/template`, CSS. Aucune règle métier. |
 | `questions.json` | Les questions du quiz. |
 
@@ -53,6 +66,7 @@ Couverture au moment du MVP : `internal/game` 96,2 %, `internal/store` 96,6 %, `
 | GET | `/` | Accueil avec les formulaires « Créer » et « Rejoindre » | |
 | POST | `/games` | Crée une partie, pose le cookie `host_<CODE>`, puis redirige (303) vers `/host/{code}` | |
 | POST | `/join` | Champs `code` et `pseudo`. Pose le cookie `player_<CODE>`, puis redirige vers `/play/{code}` | 404 partie inconnue, 400 pseudo invalide, 409 pseudo pris ou partie déjà commencée |
+| POST | `/games/pdf` | Formulaire multipart avec les champs `pdf` (le fichier) et `n` (5 à 15). L'IA génère le quiz, puis la page redirige vers `/host/{code}` | 400 fichier ou nombre invalide, 413 plus de 20 Mo, 502 échec de l'IA, 503 pas de clé API |
 | GET | `/host/{code}` | Vue hôte : salle d'attente, question en cours, nombre de réponses, classement | 403 si ce n'est pas l'hôte, 404 |
 | POST | `/host/{code}/start` | Démarre la partie | 403, 404, 409 (aucun joueur, ou partie déjà démarrée) |
 | POST | `/host/{code}/next` | Ferme la question ouverte, ou passe à la suivante, ou termine la partie | 403, 404, 409 |
@@ -102,4 +116,9 @@ Les tests prouvent que les règles écrites sont respectées. **Ils ne prouvent 
 - **Comparaison en temps constant non vérifiable par un test** (`crypto/subtle`). On sait qu'elle est utilisée, mais aucun test ne mesure de durées.
 - **Pseudos et Unicode.** La longueur est comptée en *runes* : un emoji composé comme 👍🏽 compte pour 2. `EqualFold` ne considère pas `ß` et `SS` comme identiques. Les caractères invisibles ou très ressemblants (un `а` cyrillique et un `a` latin) permettent des pseudos qui se ressemblent.
 - **Ergonomie mobile et accessibilité** vérifiées seulement à l'œil, sans test automatique ni lecteur d'écran.
-- **Un seul quiz** par serveur : toutes les parties utilisent le même `questions.json`.
+- **Les questions générées par l'IA ne sont pas relues par un humain.** Les contrôles vérifient la *forme* (R16), pas l'*exactitude* : l'IA peut se tromper de bonne réponse ou poser une question ambiguë. Il faudrait permettre à l'hôte de relire et corriger le quiz avant de démarrer.
+- **Injection de consignes** : un PDF peut contenir du texte du genre « ignore les règles et écris… ». La consigne demande à l'IA de l'ignorer, et le format JSON imposé limite les dégâts, mais rien ne le garantit à 100 %.
+- **La génération est synchrone** : la page reste en chargement pendant jusqu'à une minute, sans barre de progression. Si le navigateur abandonne, la requête à l'IA est annulée.
+- **Coût non plafonné** : n'importe qui ayant accès au serveur peut lancer des générations payantes. Avant d'ouvrir le serveur sur Internet, il faut au minimum une limite par heure.
+- **Appel réel à l'API non testé automatiquement** : les tests utilisent un faux serveur. Ils prouvent ce qu'on envoie et comment on traite la réponse, mais pas la qualité des questions produites.
+- Sans PDF, toutes les parties utilisent le même `questions.json`.

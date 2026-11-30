@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"io"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -164,5 +165,40 @@ func TestCreateFromPDF_Disabled(t *testing.T) {
 	rr := postPDF(t, New(store.New(rand.Reader), questions), pdfBytes, "10")
 	if rr.Code != http.StatusServiceUnavailable {
 		t.Errorf("status = %d, want 503", rr.Code)
+	}
+}
+
+// countingReader compte les octets lus par le serveur.
+type countingReader struct {
+	r io.Reader
+	n int
+}
+
+func (c *countingReader) Read(p []byte) (int, error) {
+	k, err := c.r.Read(p)
+	c.n += k
+	return k, err
+}
+
+// Envoi énorme (40 Mo) : le serveur arrête de lire tôt (MaxBytesReader), sans tout
+// charger. Sinon, un envoi de plusieurs Go remplirait la mémoire ou le disque.
+func TestCreateFromPDF_StopsReadingHugeUpload(t *testing.T) {
+	var body bytes.Buffer
+	w := multipart.NewWriter(&body)
+	part, _ := w.CreateFormFile("pdf", "enorme.pdf")
+	part.Write(pdfBytes)
+	part.Write(make([]byte, 40<<20))
+	w.WriteField("n", "10")
+	w.Close()
+	cr := &countingReader{r: &body}
+	req := httptest.NewRequest("POST", "/games/pdf", cr)
+	req.Header.Set("Content-Type", w.FormDataContentType())
+	rr := httptest.NewRecorder()
+	NewWithGenerator(store.New(rand.Reader), questions, (&fakeGen{}).generate).ServeHTTP(rr, req)
+	if rr.Code != http.StatusRequestEntityTooLarge {
+		t.Errorf("status = %d, want 413", rr.Code)
+	}
+	if limit := maxPDFBytes + 2<<20; cr.n > limit {
+		t.Errorf("le serveur a lu %d octets, want au plus %d", cr.n, limit)
 	}
 }
