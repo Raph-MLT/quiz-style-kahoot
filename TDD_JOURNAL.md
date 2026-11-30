@@ -172,14 +172,23 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 ## ✅ Test de mutation : groupes « questions », « réponses », « score » et « classement »
 16 mutations, toutes détectées par un vrai test (aucun simple échec de compilation) : joueur inconnu accepté, question fermée acceptée, n° de question non vérifié, `>=` → `>` sur le choix, 2e réponse acceptée, fermeture auto supprimée ou déclenchée dès la 1re réponse, score compté pendant la question, mauvaise réponse = 1000, tri croissant, égalité sensible à la casse, rangs denses (1, 2, 2, 3), pas de rang partagé, bonne réponse absente acceptée, champs inconnus acceptés, 5 choix acceptés.
 
+## Étape 2 : store (R2, R3, R5, R6, R11)
+- **Décisions** : un seul `sync.Mutex` pour tout le store. `With(code, fn)` exécute `fn` verrou pris, ce qui garde `internal/game` pur (sans verrou). Create lit 6 octets de code, puis 16 octets de token hôte, dans la même source injectable. `NewToken` est devenu public (refacto).
+- **Tests** : `TestCreate_R1_R3_R4` (code et token calculés à la main), `TestCreate_R2_Collision`, `TestCreate_R2_TooManyCollisions`, `TestCreate_R3_HostToken`, `TestJoin_R5_R6`, `TestWith_R5_NotFound`, `TestJoin_R11_ConcurrentSamePseudo` (50 goroutines, 1 seule réussite), `TestJoin_R11_ConcurrentDistinct` (50 joueurs, aucun perdu), `TestCreate_R11_ConcurrentCodesUnique`.
+- **🔴 Rouge** : le stub renvoyait des valeurs vides, donc tous les tests étaient rouges.
+- **🟢 Vert** : `Store{mu, games, rnd}`, avec `Create`, `Join`, `With` et `Count`.
+- **🔵 Refacto** : rien.
+- **✅ Mutations** : collisions ignorées, code non normalisé, token hôte vide → rouges. **Verrou de `With` supprimé → 10 `DATA RACE` détectées par `-race`.**
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
 | R1 | `TestNewCode_R1_FixedBytes`, `TestCodeAlphabet_R1_NoAmbiguousChars`, `TestNewCode_R1_CryptoRand`, `TestNewCode_R1_SourceFails` |
-| R2 | `TestUniqueCode_R2`, `TestUniqueCode_R2_SourceFails` |
-| R4 | `TestNewGame_R4` |
-| R5 | `TestJoin_R5`, `TestJoin_R5_GamesAreIndependent`, `TestPlayers_R5_ReturnsCopy` (le cas « code inconnu » sera testé dans le store) |
-| R6 | `TestNormalizeCode_R6` |
+| R2 | `TestUniqueCode_R2`, `TestUniqueCode_R2_SourceFails`, `TestCreate_R2_Collision`, `TestCreate_R2_TooManyCollisions`, `TestCreate_R11_ConcurrentCodesUnique` |
+| R3 | `TestCreate_R1_R3_R4`, `TestCreate_R3_HostToken`, `TestHostOnly_R14` |
+| R4 | `TestNewGame_R4`, `TestCreate_R1_R3_R4` |
+| R5 | `TestJoin_R5`, `TestJoin_R5_GamesAreIndependent`, `TestPlayers_R5_ReturnsCopy` `TestJoin_R5_R6`, `TestWith_R5_NotFound` |
+| R6 | `TestNormalizeCode_R6`, `TestJoin_R5_R6` |
 | R7 | `TestJoin_R7_PseudoValidation` |
 | R8 | `TestJoin_R8_PseudoTaken` |
 | R10 | `TestJoin_R10_TokenFromSource`, `TestJoin_R10_TokensAreDistinct`, `TestJoin_R10_SourceFails`, `TestJoin_R10_ValidationBeforeToken` |
@@ -197,3 +206,4 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 | R22 | `TestRank_R22_R23` (cas « R22 ») |
 | R23 | `TestRank_R22_R23` (cas « R23 ») |
 | R24 | `TestLeaderboard_R24`, `TestScores_R21` (Léa à 0) |
+| R11 | `TestJoin_R11_ConcurrentSamePseudo`, `TestJoin_R11_ConcurrentDistinct`, `TestCreate_R11_ConcurrentCodesUnique` (lancés avec `-race`) |
