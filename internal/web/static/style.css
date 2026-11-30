@@ -156,4 +156,17 @@ ol.choices li.correct::after { content: "✓"; margin-left: auto; font-size: 1.4
 .ranking tr[data-rank="3"] td:first-child::before { content: "🥉 "; }
 .ranking tr[data-rank="1"] { background: var(--accent-soft); }
 
+/* ---------- En-tête, chrono, relecture ---------- */
+header.top { display: flex; align-items: baseline; justify-content: space-between; }
+header.top .nav { font-weight: 700; }
+.timer { font-size: 1.1rem; text-align: center; }
+.timer strong { font-size: 2rem; font-variant-numeric: tabular-nums; }
+fieldset { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); padding: 1rem; margin: 0 0 1rem; }
+legend { font-weight: 800; padding: 0 .4rem; }
+.slot { display: flex; align-items: center; gap: .6rem; margin-bottom: .5rem; }
+.slot input[type=radio] { width: 1.4rem; height: 1.4rem; flex: none; margin: 0; accent-color: var(--ok); }
+.slot input:not([type=radio]) { margin-top: 0; }
+form.edit .button { margin-left: .5rem; }
+h3 { margin-top: 0; }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

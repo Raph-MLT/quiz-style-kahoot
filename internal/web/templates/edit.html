@@ -1,0 +1,21 @@
+{{template "top" .}}
+<h2>Relire et corriger les questions</h2>
+<p class="meta">Partie <strong class="code small">{{.Code}}</strong>. Coche la bonne réponse de chaque question. Laisse une case vide pour retirer un choix (2 à 4 choix).</p>
+<form method="post" action="/host/{{.Code}}/questions" class="edit">
+  <input type="hidden" name="count" value="{{len .Edit}}">
+  {{range $q := .Edit}}
+  <fieldset>
+    <legend>Question {{add1 $q.Index}}</legend>
+    <label>Texte <input name="q{{$q.Index}}_text" value="{{$q.Text}}" required></label>
+    {{range $q.Slots}}
+    <div class="slot">
+      <input type="radio" name="q{{$q.Index}}_answer" value="{{.Index}}" aria-label="Bonne réponse : choix {{add1 .Index}}"{{if .Checked}} checked{{end}} required>
+      <input name="q{{$q.Index}}_c{{.Index}}" value="{{.Value}}" placeholder="Choix {{add1 .Index}} (facultatif)" aria-label="Choix {{add1 .Index}}">
+    </div>
+    {{end}}
+  </fieldset>
+  {{end}}
+  <button>Enregistrer</button>
+  <a class="button secondary" href="/host/{{.Code}}">Annuler</a>
+</form>
+{{template "bottom"}}

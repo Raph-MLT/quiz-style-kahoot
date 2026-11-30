@@ -1,15 +1,17 @@
-{{template "top"}}
+{{template "top" .}}
 <p class="code-box">Code de la partie <strong class="code">{{.Code}}</strong></p>
 
 {{if eq .State "lobby"}}
   <h2>Salle d'attente ({{len .Players}} joueur{{if gt (len .Players) 1}}s{{end}})</h2>
   <ul class="players">{{range .Players}}<li>{{.}}</li>{{else}}<li>Personne pour l'instant.</li>{{end}}</ul>
   <form method="post" action="/host/{{.Code}}/start"><button>Démarrer la partie</button></form>
+  <p><a class="button secondary" href="/host/{{.Code}}/questions">Relire / corriger les {{.QCount}} questions</a></p>
   {{template "refresh"}}
 
 {{else if eq .State "question"}}
   <h2>Question {{.QNum}} / {{.QCount}}</h2>
   <p class="question">{{.Question}}</p>
+  {{template "timer" .}}
   <ol class="choices">{{range .Choices}}<li>{{.}}</li>{{end}}</ol>
   <p class="count"><strong>{{.AnswerCount}}</strong> / {{len .Players}} réponses</p>
   <form method="post" action="/host/{{.Code}}/next"><button>Fermer la question</button></form>
@@ -28,6 +30,6 @@
 {{else}}
   <h2>Partie terminée : classement final</h2>
   {{template "ranking" .Leaderboard}}
-  <p><a class="button" href="/">Retour à l'accueil</a></p>
+  <p><a class="button" href="/historique">Voir l'historique et le détail par question</a></p>
 {{end}}
 {{template "bottom"}}

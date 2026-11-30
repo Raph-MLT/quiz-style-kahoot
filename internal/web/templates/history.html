@@ -1,0 +1,24 @@
+{{template "top" .}}
+<h2>Mes quiz</h2>
+{{if .Quizzes}}
+<table class="ranking">
+  <thead><tr><th>Quiz</th><th>Questions</th><th>Créé le</th><th></th></tr></thead>
+  <tbody>
+  {{range .Quizzes}}<tr><td>{{.Title}}</td><td>{{.Count}}</td><td>{{.Date}}</td>
+    <td><form method="post" action="/quizzes/{{.ID}}/play"><button>Lancer</button></form></td></tr>{{end}}
+  </tbody>
+</table>
+{{else}}<p class="neutral">Aucun quiz enregistré. Les quiz générés à partir d'un PDF apparaissent ici.</p>{{end}}
+
+<h2>Mes parties terminées</h2>
+{{if .Games}}
+<table class="ranking">
+  <thead><tr><th>Date</th><th>Quiz</th><th>Code</th><th>Joueurs</th><th>1er</th><th></th></tr></thead>
+  <tbody>
+  {{range .Games}}<tr><td>{{.Date}}</td><td>{{.Title}}</td><td>{{.Code}}</td><td>{{.Players}}</td><td>{{.Winner}}</td>
+    <td><a href="/historique/parties/{{.ID}}">Détail</a></td></tr>{{end}}
+  </tbody>
+</table>
+{{else}}<p class="neutral">Aucune partie terminée pour l'instant.</p>{{end}}
+<p class="meta">L'historique est lié à ce navigateur (cookie « animateur »).</p>
+{{template "bottom"}}

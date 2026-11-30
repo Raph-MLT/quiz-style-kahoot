@@ -1,0 +1,19 @@
+{{template "top" .}}
+{{with .Detail}}
+<h2>{{.Title}} : partie {{.Code}}</h2>
+<p class="meta">Terminée le {{.Date}} · <a href="/historique/parties/{{.ID}}/csv">Télécharger le CSV</a></p>
+{{template "ranking" .Leaderboard}}
+{{range .Questions}}
+<section>
+  <h3>Question {{.Num}} : {{.Text}}</h3>
+  <p class="reveal">Bonne réponse : {{.Correct}}</p>
+  <p>Réussite : <strong>{{.Percent}} %</strong></p>
+  <table class="ranking">
+    <thead><tr><th>Pseudo</th><th>Réponse</th><th></th></tr></thead>
+    <tbody>{{range .Rows}}<tr><td>{{.Pseudo}}</td><td>{{.Choice}}</td><td>{{if .OK}}✓{{else}}✗{{end}}</td></tr>{{end}}</tbody>
+  </table>
+</section>
+{{end}}
+{{end}}
+<p><a class="button secondary" href="/historique">Retour à l'historique</a></p>
+{{template "bottom"}}

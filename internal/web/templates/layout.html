@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quiz</title>
 <link rel="stylesheet" href="/static/style.css">
+<script src="/static/poll.js" defer></script>
 </head>
-<body>
+<body{{with .}}{{if .Poll}} data-poll="{{.Poll}}" data-version="{{.Ver}}"{{end}}{{end}}>
 <main>
-<h1><a href="/">Quiz</a></h1>
+<header class="top"><h1><a href="/">Quiz</a></h1><a class="nav" href="/historique">Historique</a></header>
 {{end}}
 
 {{define "bottom"}}
@@ -27,3 +28,5 @@
 {{end}}
 
 {{define "refresh"}}<p><a class="button secondary" href="">Actualiser la page</a></p>{{end}}
+
+{{define "timer"}}{{if .HasTimer}}<p class="timer">Temps restant : <strong data-seconds="{{.Seconds}}">{{.Seconds}}</strong> s</p>{{end}}{{end}}

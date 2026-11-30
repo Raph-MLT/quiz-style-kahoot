@@ -1,4 +1,4 @@
-{{template "top"}}
+{{template "top" .}}
 <p class="meta">Joueur <strong>{{.Pseudo}}</strong> · Partie <strong class="code small">{{.Code}}</strong></p>
 
 {{if eq .State "lobby"}}
@@ -9,6 +9,7 @@
 {{else if eq .State "question"}}
   <h2>Question {{.QNum}} / {{.QCount}}</h2>
   <p class="question">{{.Question}}</p>
+  {{template "timer" .}}
   {{if .Answered}}
     <p class="sent">Réponse envoyée : <strong>{{index .Choices .MyChoice}}</strong>. En attente des autres joueurs…</p>
     {{template "refresh"}}
