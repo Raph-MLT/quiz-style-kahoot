@@ -61,6 +61,13 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 - **🟢 Vert** : `strings.ToUpper(strings.TrimSpace(code))`.
 - **🔵 Refacto** : rien.
 
+## Cycle R7 : validation du pseudo
+- **Décision** : la longueur est comptée en caractères (`utf8.RuneCountInString`), pas en octets (`len("é")` vaut 2).
+- **Test** : `TestJoin_R7_PseudoValidation` (12 cas). Chaque cas part d'une partie qui contient déjà « Zoé », pour vérifier qu'un refus ne change pas la liste.
+- **🔴 Rouge** : 7 cas rouges, par exemple `Players() = ["Zoé" "  Raph  "], want ["Zoé" "Raph"]` et `Join("") err = <nil>, want stub`. Les 5 cas « accepté sans nettoyage » passaient déjà.
+- **🟢 Vert** : `strings.TrimSpace`, puis un refus si le nombre de runes est < 1 ou > 20.
+- **🔵 Refacto** : les constantes `minPseudoLen` et `maxPseudoLen`.
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
@@ -69,3 +76,4 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 | R4 | `TestNewGame_R4` |
 | R5 | `TestJoin_R5`, `TestJoin_R5_GamesAreIndependent`, `TestPlayers_R5_ReturnsCopy` (le cas « code inconnu » sera testé dans le store) |
 | R6 | `TestNormalizeCode_R6` |
+| R7 | `TestJoin_R7_PseudoValidation` |

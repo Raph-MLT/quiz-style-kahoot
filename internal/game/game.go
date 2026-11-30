@@ -46,7 +46,7 @@ func (g *Game) PlayerCount() int { return len(g.players) }
 // Join ajoute un joueur à la partie (R5). Le token (R10) n'est pas encore généré.
 func (g *Game) Join(pseudo string, src io.Reader) (string, error) {
 	pseudo = strings.TrimSpace(pseudo)
-	if n := utf8.RuneCountInString(pseudo); n < 1 || n > 20 {
+	if n := utf8.RuneCountInString(pseudo); n < minPseudoLen || n > maxPseudoLen {
 		return "", ErrInvalidPseudo
 	}
 	g.players = append(g.players, pseudo)
@@ -55,6 +55,13 @@ func (g *Game) Join(pseudo string, src io.Reader) (string, error) {
 
 // Players renvoie une copie des pseudos, dans l'ordre d'arrivée.
 func (g *Game) Players() []string { return slices.Clone(g.players) }
+
+// Longueur d'un pseudo en caractères (runes), après nettoyage (R7).
+// Si on les change, mettre à jour le message de ErrInvalidPseudo.
+const (
+	minPseudoLen = 1
+	maxPseudoLen = 20
+)
 
 // ErrInvalidPseudo : pseudo vide ou trop long après nettoyage (R7).
 var ErrInvalidPseudo = errors.New("pseudo invalide : 1 à 20 caractères")
