@@ -1,16 +1,16 @@
 {{template "top"}}
-<p>Joueur : <strong>{{.Pseudo}}</strong> · Partie <strong class="code">{{.Code}}</strong></p>
+<p class="meta">Joueur <strong>{{.Pseudo}}</strong> · Partie <strong class="code small">{{.Code}}</strong></p>
 
 {{if eq .State "lobby"}}
   <h2>En attente du démarrage…</h2>
-  <ul>{{range .Players}}<li>{{.}}</li>{{end}}</ul>
+  <ul class="players">{{range .Players}}<li>{{.}}</li>{{end}}</ul>
   {{template "refresh"}}
 
 {{else if eq .State "question"}}
   <h2>Question {{.QNum}} / {{.QCount}}</h2>
   <p class="question">{{.Question}}</p>
   {{if .Answered}}
-    <p>Réponse envoyée : <strong>{{index .Choices .MyChoice}}</strong>. En attente des autres joueurs…</p>
+    <p class="sent">Réponse envoyée : <strong>{{index .Choices .MyChoice}}</strong>. En attente des autres joueurs…</p>
     {{template "refresh"}}
   {{else}}
     <form method="post" action="/play/{{.Code}}/answer" class="choices">
@@ -23,7 +23,7 @@
   <h2>Question {{.QNum}} / {{.QCount}} : fermée</h2>
   <p class="question">{{.Question}}</p>
   <p class="correct">Bonne réponse : {{index .Choices .Correct}}</p>
-  {{if not .Answered}}<p>Tu n'as pas répondu.</p>
+  {{if not .Answered}}<p class="neutral">Tu n'as pas répondu.</p>
   {{else if eq .MyChoice .Correct}}<p class="win">Bravo, bonne réponse !</p>
   {{else}}<p class="lose">Raté : tu as répondu {{index .Choices .MyChoice}}.</p>{{end}}
   {{template "ranking" .Leaderboard}}
