@@ -62,3 +62,16 @@ func TestJoin_R5_GamesAreIndependent(t *testing.T) {
 		t.Errorf("A.PlayerCount() = %d, want %d", got, want)
 	}
 }
+
+// R5 (protection) : modifier la liste reçue de Players() ne doit pas modifier la partie.
+func TestPlayers_R5_ReturnsCopy(t *testing.T) {
+	g := NewGame("AB3X9K")
+	if _, err := g.Join("Raph", rand.Reader); err != nil {
+		t.Fatalf("Join : erreur inattendue %v", err)
+	}
+	p := g.Players()
+	p[0] = "Pirate"
+	if got, want := g.Players(), []string{"Raph"}; !slices.Equal(got, want) {
+		t.Errorf("Players() = %q, want %q", got, want)
+	}
+}
