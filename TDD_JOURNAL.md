@@ -127,6 +127,13 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 
 **Leçon** : au premier essai, 3 mutations étaient « rouges » seulement parce que le code **ne compilait plus** (un import inutilisé, ou un `sed` qui touchait la mauvaise fonction). Ce n'est pas une détection. Le script de mutation signale maintenant les échecs de compilation, et les 3 mutations ont été réécrites pour compiler. Les 12 mutations sont toutes détectées par un vrai test.
 
+## Cycle R16 : chargement des questions
+- **Décisions** : le format est `[{"text", "choices", "answer"}]`. `answer` est lu comme `*int`, ce qui permet de distinguer « absent » de « 0 ». Les champs inconnus sont refusés (`DisallowUnknownFields`), pour qu'une faute de frappe comme `"anwser"` soit signalée. Chaque message contient le numéro de la question (à partir de 1).
+- **Tests** : `TestLoadQuestions_R16_Valid`, `TestLoadQuestions_R16_Invalid` (13 cas : JSON cassé, `[]`, `null`, 0, 1 ou 5 choix, bonne réponse -1, = nombre de choix ou absente, texte vide, choix vide, erreur dans la 2e question, champ mal orthographié), `TestLoadQuestions_R16_Limits` (2 et 4 choix), `TestQuestionsFile_R16_IsValid` (le vrai fichier).
+- **🔴 Rouge** : le stub renvoyait `nil, nil`, donc tous les cas étaient rouges. Le test du vrai fichier était rouge avec `no such file`.
+- **🟢 Vert** : un décodage JSON, puis une validation dans l'ordre texte → nombre de choix → choix vides → bonne réponse. Création de `questions.json` (5 questions).
+- **🔵 Refacto** : les constantes `minChoices` et `maxChoices`.
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
@@ -143,3 +150,4 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 | R13 | `TestStart_R13_NoPlayers` |
 | R14 | `TestHostOnly_R14` |
 | R9 | `TestJoin_R9_OnlyInLobby` |
+| R16 | `TestLoadQuestions_R16_Valid`, `TestLoadQuestions_R16_Invalid`, `TestLoadQuestions_R16_Limits`, `TestQuestionsFile_R16_IsValid` |
