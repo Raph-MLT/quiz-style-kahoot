@@ -75,3 +75,65 @@ func TestAnswer_R17_R18(t *testing.T) {
 		})
 	}
 }
+
+// R19 : une seule réponse par joueur et par question ; la première compte.
+// Une deuxième renvoie ErrAlreadyAnswered et ne change pas la réponse enregistrée.
+func TestAnswer_R19_OnlyOnce(t *testing.T) {
+	t.Run("2e réponse différente : refusée, la 1re reste", func(t *testing.T) {
+		g, tok := newPlayingGame(t, []string{"start"}, "Raph", "Léa")
+		if err := g.Answer(tok["Raph"], 0, 0); err != nil {
+			t.Fatalf("1re réponse : erreur inattendue %v", err)
+		}
+		if err := g.Answer(tok["Raph"], 0, 1); !errors.Is(err, ErrAlreadyAnswered) {
+			t.Errorf("2e réponse err = %v, want %v", err, ErrAlreadyAnswered)
+		}
+		if c, ok := g.AnswerOf(tok["Raph"]); !ok || c != 0 {
+			t.Errorf("AnswerOf = (%d, %v), want (0, true)", c, ok)
+		}
+		if got := g.AnswerCount(); got != 1 {
+			t.Errorf("AnswerCount() = %d, want 1", got)
+		}
+	})
+	t.Run("2e réponse identique : refusée aussi", func(t *testing.T) {
+		g, tok := newPlayingGame(t, []string{"start"}, "Raph", "Léa")
+		_ = g.Answer(tok["Raph"], 0, 1)
+		if err := g.Answer(tok["Raph"], 0, 1); !errors.Is(err, ErrAlreadyAnswered) {
+			t.Errorf("2e réponse err = %v, want %v", err, ErrAlreadyAnswered)
+		}
+	})
+	t.Run("réponse refusée puis valide : la valide compte", func(t *testing.T) {
+		g, tok := newPlayingGame(t, []string{"start"}, "Raph", "Léa")
+		_ = g.Answer(tok["Raph"], 0, 9) // ErrInvalidChoice : ne compte pas
+		if err := g.Answer(tok["Raph"], 0, 1); err != nil {
+			t.Errorf("réponse valide err = %v, want nil", err)
+		}
+		if c, ok := g.AnswerOf(tok["Raph"]); !ok || c != 1 {
+			t.Errorf("AnswerOf = (%d, %v), want (1, true)", c, ok)
+		}
+	})
+	t.Run("une réponse par question, pas par partie", func(t *testing.T) {
+		g, tok := newPlayingGame(t, []string{"start"}, "Raph", "Léa")
+		_ = g.Answer(tok["Raph"], 0, 0)
+		if err := g.Next(testHost); err != nil { // ferme n°0
+			t.Fatal(err)
+		}
+		if err := g.Next(testHost); err != nil { // ouvre n°1
+			t.Fatal(err)
+		}
+		if c, ok := g.AnswerOf(tok["Raph"]); ok {
+			t.Errorf("AnswerOf sur n°1 avant de répondre = (%d, true), want (_, false)", c)
+		}
+		if err := g.Answer(tok["Raph"], 1, 2); err != nil {
+			t.Errorf("réponse à la n°1 err = %v, want nil", err)
+		}
+		if c, ok := g.AnswerOf(tok["Raph"]); !ok || c != 2 {
+			t.Errorf("AnswerOf = (%d, %v), want (2, true)", c, ok)
+		}
+	})
+	t.Run("AnswerOf d'un joueur inconnu : rien", func(t *testing.T) {
+		g, _ := newPlayingGame(t, []string{"start"}, "Raph")
+		if c, ok := g.AnswerOf("pirate"); ok {
+			t.Errorf("AnswerOf(pirate) = (%d, true), want (_, false)", c)
+		}
+	})
+}

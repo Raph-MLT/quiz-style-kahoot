@@ -20,7 +20,8 @@ var (
 	ErrNoOpenQuestion     = errors.New("aucune question ouverte")                           // R18
 	ErrWrongQuestion      = errors.New("ce n'est pas la question en cours")                 // R18
 	ErrInvalidChoice      = errors.New("choix invalide")                                    // R18
-	ErrGameAlreadyStarted = errors.New("la partie a déjà commencé")                         // R9
+	ErrAlreadyAnswered    = errors.New("stub")
+	ErrGameAlreadyStarted = errors.New("la partie a déjà commencé") // R9
 )
 
 // State est l'état d'une partie. La valeur 0 veut dire « inconnu » :
@@ -225,3 +226,6 @@ func (g *Game) AnswerCount() int {
 	}
 	return n
 }
+
+// AnswerOf : stub, sera écrit à l'étape VERT.
+func (g *Game) AnswerOf(playerToken string) (int, bool) { return -1, true }
