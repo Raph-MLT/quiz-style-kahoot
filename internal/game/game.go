@@ -22,8 +22,9 @@ func (s State) String() string {
 
 // Game est une partie de quiz.
 type Game struct {
-	code  string
-	state State
+	code    string
+	state   State
+	players []string
 }
 
 // NewGame crée une partie en salle d'attente (R4).
@@ -34,11 +35,13 @@ func NewGame(code string) *Game {
 func (g *Game) State() State { return g.state }
 func (g *Game) Code() string { return g.code }
 
-// PlayerCount : aucun joueur ne peut encore rejoindre (R5 n'existe pas encore).
-func (g *Game) PlayerCount() int { return 0 }
+func (g *Game) PlayerCount() int { return len(g.players) }
 
-// Join : stub, sera écrit à l'étape VERT.
-func (g *Game) Join(pseudo string, src io.Reader) (string, error) { return "", nil }
+// Join ajoute un joueur à la partie (R5). Le token (R10) n'est pas encore généré.
+func (g *Game) Join(pseudo string, src io.Reader) (string, error) {
+	g.players = append(g.players, pseudo)
+	return "", nil
+}
 
-// Players : stub, sera écrit à l'étape VERT.
-func (g *Game) Players() []string { return nil }
+// Players renvoie les pseudos dans l'ordre d'arrivée.
+func (g *Game) Players() []string { return g.players }
