@@ -16,11 +16,11 @@ var (
 	ErrInvalidTransition  = errors.New("action impossible dans l'état actuel de la partie") // R12
 	ErrNoPlayers          = errors.New("impossible de démarrer : aucun joueur")             // R13
 	ErrNotHost            = errors.New("action réservée à l'hôte de la partie")             // R14
-	ErrUnknownPlayer      = errors.New("stub")
-	ErrNoOpenQuestion     = errors.New("stub")
-	ErrWrongQuestion      = errors.New("stub")
-	ErrInvalidChoice      = errors.New("stub")
-	ErrGameAlreadyStarted = errors.New("la partie a déjà commencé") // R9
+	ErrUnknownPlayer      = errors.New("joueur inconnu")                                    // R18
+	ErrNoOpenQuestion     = errors.New("aucune question ouverte")                           // R18
+	ErrWrongQuestion      = errors.New("ce n'est pas la question en cours")                 // R18
+	ErrInvalidChoice      = errors.New("choix invalide")                                    // R18
+	ErrGameAlreadyStarted = errors.New("la partie a déjà commencé")                         // R9
 )
 
 // State est l'état d'une partie. La valeur 0 veut dire « inconnu » :
@@ -62,8 +62,9 @@ type Game struct {
 
 // player : un joueur et son token secret.
 type player struct {
-	pseudo string
-	token  string
+	pseudo  string
+	token   string
+	answers map[int]int // n° de question → n° du choix
 }
 
 // Question : un texte, des choix, et l'index de la bonne réponse (validée en R16).
@@ -101,7 +102,7 @@ func (g *Game) Join(pseudo string, src io.Reader) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	g.players = append(g.players, &player{pseudo: pseudo, token: token})
+	g.players = append(g.players, &player{pseudo: pseudo, token: token, answers: map[int]int{}})
 	return token, nil
 }
 
@@ -181,6 +182,42 @@ func (g *Game) isHost(token string) bool {
 // CurrentQuestion renvoie l'index de la question en cours.
 func (g *Game) CurrentQuestion() int { return g.current }
 
-// Answer, AnswerCount : stubs, seront écrits à l'étape VERT.
-func (g *Game) Answer(playerToken string, question, choice int) error { return nil }
-func (g *Game) AnswerCount() int                                      { return -1 }
+// Answer enregistre le choix d'un joueur pour la question en cours (R17, R18).
+func (g *Game) Answer(playerToken string, question, choice int) error {
+	p := g.playerByToken(playerToken)
+	if p == nil {
+		return ErrUnknownPlayer
+	}
+	if g.state != QuestionOpen {
+		return ErrNoOpenQuestion
+	}
+	if question != g.current {
+		return ErrWrongQuestion
+	}
+	if choice < 0 || choice >= len(g.questions[g.current].Choices) {
+		return ErrInvalidChoice
+	}
+	p.answers[question] = choice
+	return nil
+}
+
+// playerByToken renvoie le joueur qui a ce token, ou nil.
+func (g *Game) playerByToken(token string) *player {
+	for _, p := range g.players {
+		if token != "" && subtle.ConstantTimeCompare([]byte(token), []byte(p.token)) == 1 {
+			return p
+		}
+	}
+	return nil
+}
+
+// AnswerCount renvoie le nombre de joueurs qui ont répondu à la question en cours.
+func (g *Game) AnswerCount() int {
+	n := 0
+	for _, p := range g.players {
+		if _, ok := p.answers[g.current]; ok {
+			n++
+		}
+	}
+	return n
+}
