@@ -17,14 +17,17 @@ var ErrGameNotFound = errors.New("partie introuvable")
 // shortcut: un verrou global pour toutes les parties ; suffit pour une classe, à découper
 // (un verrou par partie) si des centaines de parties tournent en même temps.
 type Store struct {
-	mu    sync.Mutex
-	games map[string]*game.Game
-	rnd   io.Reader // source aléatoire (crypto/rand en vrai, octets fixes en test)
+	mu         sync.Mutex
+	games      map[string]*game.Game
+	lastActive map[string]time.Time // dernier accès, pour Prune
+	rnd        io.Reader            // source aléatoire (crypto/rand en vrai, octets fixes en test)
+	opts       []game.Option        // appliquées à chaque partie créée (ex. : chrono)
+	clock      game.Clock
 }
 
 // New crée un store vide qui tire son aléatoire de rnd.
 func New(rnd io.Reader, opts ...game.Option) *Store {
-	return &Store{games: map[string]*game.Game{}, rnd: rnd}
+	return &Store{games: map[string]*game.Game{}, lastActive: map[string]time.Time{}, rnd: rnd, opts: opts, clock: game.RealClock{}}
 }
 
 // Create crée une partie en Lobby avec un code unique (R1, R2, R4) et renvoie
@@ -40,7 +43,8 @@ func (s *Store) Create(questions []game.Question) (code, hostToken string, err e
 	if err != nil {
 		return "", "", err
 	}
-	s.games[code] = game.NewGame(code, hostToken, questions)
+	s.games[code] = game.NewGame(code, hostToken, questions, s.opts...)
+	s.lastActive[code] = s.clock.Now()
 	return code, hostToken, nil
 }
 
@@ -61,16 +65,39 @@ func (s *Store) Join(code, pseudo string) (gameCode, token string, err error) {
 func (s *Store) With(code string, fn func(*game.Game) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	g, ok := s.games[game.NormalizeCode(code)]
+	code = game.NormalizeCode(code)
+	g, ok := s.games[code]
 	if !ok {
 		return ErrGameNotFound
 	}
+	s.lastActive[code] = s.clock.Now()
+	g.Tick() // le chrono avance à chaque accès (B1)
 	return fn(g)
 }
 
-// Stubs, seront écrits à l'étape VERT.
-func (s *Store) UseClock(c game.Clock)           {}
-func (s *Store) Prune(maxIdle time.Duration) int { return -1 }
+// UseClock remplace l'horloge du store (tests).
+func (s *Store) UseClock(c game.Clock) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.clock = c
+}
+
+// Prune supprime les parties sans accès depuis plus de maxIdle et renvoie leur nombre :
+// sans ça, la mémoire grossit sans fin.
+func (s *Store) Prune(maxIdle time.Duration) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cutoff := s.clock.Now().Add(-maxIdle)
+	removed := 0
+	for code, at := range s.lastActive {
+		if at.Before(cutoff) {
+			delete(s.games, code)
+			delete(s.lastActive, code)
+			removed++
+		}
+	}
+	return removed
+}
 
 // Count renvoie le nombre de parties.
 func (s *Store) Count() int {
