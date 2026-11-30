@@ -49,6 +49,11 @@ func (g *Game) Join(pseudo string, src io.Reader) (string, error) {
 	if n := utf8.RuneCountInString(pseudo); n < minPseudoLen || n > maxPseudoLen {
 		return "", ErrInvalidPseudo
 	}
+	for _, p := range g.players {
+		if strings.EqualFold(p, pseudo) {
+			return "", ErrPseudoTaken
+		}
+	}
 	g.players = append(g.players, pseudo)
 	return "", nil
 }
@@ -66,5 +71,5 @@ const (
 // ErrInvalidPseudo : pseudo vide ou trop long après nettoyage (R7).
 var ErrInvalidPseudo = errors.New("pseudo invalide : 1 à 20 caractères")
 
-// ErrPseudoTaken : stub.
-var ErrPseudoTaken = errors.New("stub")
+// ErrPseudoTaken : un joueur a déjà ce pseudo, sans tenir compte de la casse (R8).
+var ErrPseudoTaken = errors.New("pseudo déjà pris dans cette partie")
