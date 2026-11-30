@@ -114,3 +114,50 @@ func TestSetQuestions_H2(t *testing.T) {
 		}
 	})
 }
+
+// B2 : StageVersion ne change qu'aux étapes (arrivée, démarrage, question suivante,
+// fermeture) : la réponse d'un camarade ne recharge pas la page des autres joueurs.
+func TestStageVersion_B2(t *testing.T) {
+	g, tok := newPlayingGame(t, []string{"start"}, "Raph", "Léa")
+	before := g.StageVersion()
+	_ = g.Answer(tok["Raph"], 0, 1) // 1 réponse sur 2 : la question reste ouverte
+	if g.StageVersion() != before {
+		t.Errorf("réponse d'un joueur : StageVersion %d → %d, want inchangée", before, g.StageVersion())
+	}
+	_ = g.Answer(tok["Léa"], 0, 0) // 2 sur 2 : fermeture automatique = nouvelle étape
+	if g.StageVersion() <= before {
+		t.Error("fermeture automatique : StageVersion inchangée")
+	}
+	mid := g.StageVersion()
+	_ = g.Next(testHost)
+	if g.StageVersion() <= mid {
+		t.Error("question suivante : StageVersion inchangée")
+	}
+	lobby := NewGame("AB3X9K", testHost, twoQuestions)
+	v := lobby.StageVersion()
+	_, _ = lobby.Join("Zoé", rand.Reader)
+	if lobby.StageVersion() <= v {
+		t.Error("arrivée d'un joueur : StageVersion inchangée")
+	}
+}
+
+// H2 : les questions complètes (avec les bonnes réponses) ne sont données qu'à l'hôte,
+// et seulement en salle d'attente (pour la relecture) ; c'est une copie.
+func TestQuestions_H2(t *testing.T) {
+	g, tok := newPlayingGame(t, nil, "Raph")
+	if _, err := g.Questions(tok["Raph"]); !errors.Is(err, ErrNotHost) {
+		t.Errorf("joueur : err = %v, want %v", err, ErrNotHost)
+	}
+	qs, err := g.Questions(testHost)
+	if err != nil || !reflect.DeepEqual(qs, twoQuestions) {
+		t.Fatalf("hôte : (%+v, %v), want (twoQuestions, nil)", qs, err)
+	}
+	qs[0].Choices[0] = "Pirate"
+	if again, _ := g.Questions(testHost); again[0].Choices[0] != "3" {
+		t.Error("la copie renvoyée partage les choix avec la partie")
+	}
+	_ = g.Start(testHost)
+	if _, err := g.Questions(testHost); !errors.Is(err, ErrInvalidTransition) {
+		t.Errorf("après Start : err = %v, want %v", err, ErrInvalidTransition)
+	}
+}

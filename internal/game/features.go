@@ -54,3 +54,7 @@ func (g *Game) SetQuestions(hostToken string, questions []Question) error {
 	g.version++
 	return nil
 }
+
+// Stubs, seront écrits à l'étape VERT.
+func (g *Game) StageVersion() int                              { return -1 }
+func (g *Game) Questions(hostToken string) ([]Question, error) { return nil, nil }
