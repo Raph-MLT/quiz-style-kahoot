@@ -134,6 +134,28 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 - **🟢 Vert** : un décodage JSON, puis une validation dans l'ordre texte → nombre de choix → choix vides → bonne réponse. Création de `questions.json` (5 questions).
 - **🔵 Refacto** : les constantes `minChoices` et `maxChoices`.
 
+## Refacto préparatoire : struct player
+- `players []string` devient `[]*player{pseudo, token, answers}`, sans changer le comportement. Tous les tests sont restés verts.
+
+## Cycle R17 + R18 : envoyer une réponse
+- **Décision** : ordre des contrôles : joueur → question ouverte → n° de question → n° de choix.
+- **Test** : `TestAnswer_R17_R18` (15 cas, dont le token vide, le token hôte, une réponse en retard, une question future, un n° négatif, et les limites de choix sur 2 et 3 choix). Chaque cas vérifie aussi `AnswerCount`.
+- **🔴 Rouge** : `Answer err = <nil>`, `AnswerCount() = -1`.
+- **🟢 Vert** : `Answer`, `playerByToken` et `AnswerCount`.
+- **🔵 Refacto** : `sameToken()`, partagé avec `isHost` (comparaison en temps constant, token vide jamais valide).
+
+## Cycle R19 : une seule réponse
+- **Test** : `TestAnswer_R19_OnlyOnce` (2e réponse différente ou identique, un refus qui ne compte pas, une réponse par question et non par partie, `AnswerOf` d'un inconnu).
+- **🔴 Rouge** : `2e réponse err = <nil>`, `AnswerOf = (-1, true)`.
+- **🟢 Vert** : `if _, done := p.answers[question]; done { return ErrAlreadyAnswered }`, et `AnswerOf`.
+- **🔵 Refacto** : rien. (Le « score inchangé » est vérifié au cycle R21.)
+
+## Cycle R20 : fermeture automatique
+- **Test** : `TestAnswer_R20_AutoClose` (1 réponse sur 2, 2 sur 2, un seul joueur, un refus du dernier joueur, Next après fermeture auto, dernière question, fermeture par l'hôte).
+- **🔴 Rouge** : `State() = Question, want QuestionClosed`, `AnswerCount() sur n°1 = 1, want 0`.
+- **🟢 Vert** : après l'enregistrement d'une réponse, `if AnswerCount() == len(players) { state = QuestionClosed }`.
+- **🔵 Refacto** : rien.
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
@@ -151,3 +173,7 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 | R14 | `TestHostOnly_R14` |
 | R9 | `TestJoin_R9_OnlyInLobby` |
 | R16 | `TestLoadQuestions_R16_Valid`, `TestLoadQuestions_R16_Invalid`, `TestLoadQuestions_R16_Limits`, `TestQuestionsFile_R16_IsValid` |
+| R17 | `TestAnswer_R17_R18` (cas « R17 ») |
+| R18 | `TestAnswer_R17_R18` (cas « R18 ») |
+| R19 | `TestAnswer_R19_OnlyOnce` |
+| R20 | `TestAnswer_R20_AutoClose`, `TestTransitions_R12_R15` (fermeture par l'hôte) |
