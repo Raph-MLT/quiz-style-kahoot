@@ -180,6 +180,21 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 - **🔵 Refacto** : rien.
 - **✅ Mutations** : collisions ignorées, code non normalisé, token hôte vide → rouges. **Verrou de `With` supprimé → 10 `DATA RACE` détectées par `-race`.**
 
+## Lecture pour les pages (game)
+- **Tests** : `TestRevealedAnswer` (la bonne réponse est révélée **seulement** quand la question est fermée), `TestCurrentQuestionText` (une copie des choix), `TestPseudoOf`.
+- **🔴 Rouge** : `RevealedAnswer() = (0, true), want (0, false)`. **🟢 Vert** : `view.go`. **🔵 Refacto** : rien.
+
+## Étape 3 : web (httptest)
+- **Décisions** : un cookie par partie (`host_<CODE>`, `player_<CODE>`), `HttpOnly` et `SameSite=Lax`. Les erreurs métier sont traduites en codes HTTP par `statusFor`, avec une page d'erreur lisible. Templates et CSS sont embarqués (`embed`). `IsHost` est devenu public pour que la page hôte vérifie le cookie.
+- **Tests** : `TestHome`, `TestCreateGame_R1_R3_R4`, `TestJoin_HTTP` (404, 400, 409, code normalisé, partie démarrée), `TestHostRoutes_R14`, `TestStart_R13_HTTP`, `TestAnswerHiddenUntilClosed`, `TestAnswer_HTTP`, `TestLeaderboard_HTTP`, `TestPseudoIsEscaped` (XSS), `TestPlayView_Forbidden`, `TestStaticCSS`.
+- **🔴 Rouge** : le stub renvoyait 404 partout.
+- **🟢 Vert** : `handlers.go`, 6 templates et `style.css`. Il restait 2 échecs : (1) mon template joueur coupait « Bonne réponse : » par une balise : **correction du template** ; (2) `html/template` écrit `+` en `&#43;`. **⚠️ Le test `TestAnswerHiddenUntilClosed` a été modifié avec l'accord de l'utilisateur** : `html.UnescapeString` est appliqué avant la recherche. Texte attendu et assertion inchangés.
+- **✅ Mutations web** (10) : vue hôte sans contrôle, statut 403 → 500, statut 409 → 500, cookie non `HttpOnly`, cookie hôte non posé, réponse affichée pendant la question dans `host.html`, mauvaise « bonne réponse » → rouges. **Une mutation a survécu** (« identité du joueur vérifiée après le formulaire ») : **test ajouté** (pas de cookie + formulaire invalide → 403), et il rougit avec la mutation. Une autre mutation a montré que le champ `page.Revealed` n'était jamais utilisé : **supprimé** (refacto).
+- **Essai réel** : serveur lancé, partie complète jouée avec `curl` (création, join, doublon 409, joueur → start 403, réponses, 2e réponse 409, fermeture auto, classement final).
+
+## Couverture finale du MVP
+`internal/game` 96,2 % · `internal/store` 96,6 % · `internal/web` 93,9 % · `go vet` et `gofmt` propres · `go test ./... -race` vert.
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
@@ -207,3 +222,6 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 | R23 | `TestRank_R22_R23` (cas « R23 ») |
 | R24 | `TestLeaderboard_R24`, `TestScores_R21` (Léa à 0) |
 | R11 | `TestJoin_R11_ConcurrentSamePseudo`, `TestJoin_R11_ConcurrentDistinct`, `TestCreate_R11_ConcurrentCodesUnique` (lancés avec `-race`) |
+| Sécurité : bonne réponse cachée | `TestRevealedAnswer`, `TestScores_R21_HiddenWhileOpen`, `TestAnswerHiddenUntilClosed` |
+| HTTP : codes et pages d'erreur | `TestJoin_HTTP`, `TestHostRoutes_R14`, `TestStart_R13_HTTP`, `TestAnswer_HTTP`, `TestLeaderboard_HTTP`, `TestPlayView_Forbidden` |
+| Sécurité : XSS et cookies | `TestPseudoIsEscaped`, `TestCreateGame_R1_R3_R4`, `TestJoin_HTTP` (HttpOnly) |
