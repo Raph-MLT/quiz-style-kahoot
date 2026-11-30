@@ -9,10 +9,19 @@ const (
 	Lobby
 )
 
-// Game : stub, sera rempli à l'étape VERT.
-type Game struct{}
+// Game est une partie de quiz.
+type Game struct {
+	code  string
+	state State
+}
 
-func NewGame(code string) *Game  { return &Game{} }
-func (g *Game) State() State     { return stateUnknown }
-func (g *Game) Code() string     { return "" }
-func (g *Game) PlayerCount() int { return -1 }
+// NewGame crée une partie en salle d'attente (R4).
+func NewGame(code string) *Game {
+	return &Game{code: code, state: Lobby}
+}
+
+func (g *Game) State() State { return g.state }
+func (g *Game) Code() string { return g.code }
+
+// PlayerCount : aucun joueur ne peut encore rejoindre (R5 n'existe pas encore).
+func (g *Game) PlayerCount() int { return 0 }
