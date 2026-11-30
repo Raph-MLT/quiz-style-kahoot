@@ -156,6 +156,19 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 - **🟢 Vert** : après l'enregistrement d'une réponse, `if AnswerCount() == len(players) { state = QuestionClosed }`.
 - **🔵 Refacto** : rien.
 
+## Cycle R21 : points
+- **Décision (sécurité)** : une réponse ne compte dans le score qu'une fois sa question **fermée**. Sinon, un joueur qui verrait son score monter devinerait la bonne réponse.
+- **Tests** : `TestPoints_R21`, `TestScores_R21` (6 cas, dont « pas de réponse » et « jamais négatif »), `TestScores_R21_SecondAnswerIgnored` (R19 : une 2e réponse ne change pas le score), `TestScores_R21_HiddenWhileOpen`.
+- **🔴 Rouge** : `Points(true) = -1`, `score de Raph = 0, want 2000`, `score après fermeture = 0, want 1000`.
+- **🟢 Vert** : `Points`, et `Scores` qui ne compte que les questions où `isClosed(q)` est vrai.
+- **🔵 Refacto** : la constante `pointsCorrect`.
+
+## Cycle R22 + R23 + R24 : classement
+- **Tests** : `TestRank_R22_R23` (7 cas, chacun répété 20 fois parce qu'une map Go n'a pas d'ordre : le classement doit être identique à chaque fois), `TestLeaderboard_R24`.
+- **🔴 Rouge** : le stub renvoyait `nil`.
+- **🟢 Vert** : `sort.Slice` (score ↓, puis `ToLower(pseudo)` ↑), puis le calcul des rangs : même score que le précédent → même rang, sinon rang = position + 1.
+- **🔵 Refacto** : rien.
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
@@ -177,3 +190,7 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 | R18 | `TestAnswer_R17_R18` (cas « R18 ») |
 | R19 | `TestAnswer_R19_OnlyOnce` |
 | R20 | `TestAnswer_R20_AutoClose`, `TestTransitions_R12_R15` (fermeture par l'hôte) |
+| R21 | `TestPoints_R21`, `TestScores_R21`, `TestScores_R21_SecondAnswerIgnored`, `TestScores_R21_HiddenWhileOpen` |
+| R22 | `TestRank_R22_R23` (cas « R22 ») |
+| R23 | `TestRank_R22_R23` (cas « R23 ») |
+| R24 | `TestLeaderboard_R24`, `TestScores_R21` (Léa à 0) |
