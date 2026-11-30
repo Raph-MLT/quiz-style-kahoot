@@ -4,6 +4,8 @@ import (
 	"errors"
 	"io"
 	"slices"
+	"strings"
+	"unicode/utf8"
 )
 
 // State est l'état d'une partie. La valeur 0 veut dire « inconnu » :
@@ -43,6 +45,10 @@ func (g *Game) PlayerCount() int { return len(g.players) }
 
 // Join ajoute un joueur à la partie (R5). Le token (R10) n'est pas encore généré.
 func (g *Game) Join(pseudo string, src io.Reader) (string, error) {
+	pseudo = strings.TrimSpace(pseudo)
+	if n := utf8.RuneCountInString(pseudo); n < 1 || n > 20 {
+		return "", ErrInvalidPseudo
+	}
 	g.players = append(g.players, pseudo)
 	return "", nil
 }
@@ -50,5 +56,5 @@ func (g *Game) Join(pseudo string, src io.Reader) (string, error) {
 // Players renvoie une copie des pseudos, dans l'ordre d'arrivée.
 func (g *Game) Players() []string { return slices.Clone(g.players) }
 
-// ErrInvalidPseudo : stub.
-var ErrInvalidPseudo = errors.New("stub")
+// ErrInvalidPseudo : pseudo vide ou trop long après nettoyage (R7).
+var ErrInvalidPseudo = errors.New("pseudo invalide : 1 à 20 caractères")
