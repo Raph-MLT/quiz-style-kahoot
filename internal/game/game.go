@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
-	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -54,7 +53,13 @@ type Game struct {
 	questions []Question
 	state     State
 	current   int // index de la question en cours
-	players   []string
+	players   []*player
+}
+
+// player : un joueur et son token secret.
+type player struct {
+	pseudo string
+	token  string
 }
 
 // Question : un texte, des choix, et l'index de la bonne réponse (validée en R16).
@@ -84,7 +89,7 @@ func (g *Game) Join(pseudo string, src io.Reader) (string, error) {
 		return "", ErrInvalidPseudo
 	}
 	for _, p := range g.players {
-		if strings.EqualFold(p, pseudo) {
+		if strings.EqualFold(p.pseudo, pseudo) {
 			return "", ErrPseudoTaken
 		}
 	}
@@ -92,7 +97,7 @@ func (g *Game) Join(pseudo string, src io.Reader) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	g.players = append(g.players, pseudo)
+	g.players = append(g.players, &player{pseudo: pseudo, token: token})
 	return token, nil
 }
 
@@ -109,7 +114,13 @@ func newToken(src io.Reader) (string, error) {
 }
 
 // Players renvoie une copie des pseudos, dans l'ordre d'arrivée.
-func (g *Game) Players() []string { return slices.Clone(g.players) }
+func (g *Game) Players() []string {
+	pseudos := make([]string, len(g.players))
+	for i, p := range g.players {
+		pseudos[i] = p.pseudo
+	}
+	return pseudos
+}
 
 // Longueur d'un pseudo en caractères (runes), après nettoyage (R7).
 // Si on les change, mettre à jour le message de ErrInvalidPseudo (en haut du fichier).
