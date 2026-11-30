@@ -14,7 +14,7 @@ var (
 	ErrInvalidPseudo     = errors.New("pseudo invalide : 1 à 20 caractères")               // R7
 	ErrPseudoTaken       = errors.New("pseudo déjà pris dans cette partie")                // R8
 	ErrInvalidTransition = errors.New("action impossible dans l'état actuel de la partie") // R12
-	ErrNoPlayers         = errors.New("stub")
+	ErrNoPlayers         = errors.New("impossible de démarrer : aucun joueur")             // R13
 )
 
 // State est l'état d'une partie. La valeur 0 veut dire « inconnu » :
@@ -112,10 +112,13 @@ const (
 	maxPseudoLen = 20
 )
 
-// Start ouvre la première question (R12).
+// Start ouvre la première question (R12), s'il y a au moins un joueur (R13).
 func (g *Game) Start(hostToken string) error {
 	if g.state != Lobby {
 		return ErrInvalidTransition
+	}
+	if len(g.players) == 0 {
+		return ErrNoPlayers
 	}
 	g.state = QuestionOpen
 	g.current = 0
