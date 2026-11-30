@@ -89,6 +89,12 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 - **🟢 Vert** : `Start` (seulement depuis Lobby), et `Next` avec un `switch` (Question → fermée → suivante ou Finished).
 - **🔵 Refacto** : les erreurs sont regroupées dans un seul bloc `var (...)` en haut de `game.go`.
 
+## Cycle R13 : démarrer sans joueur
+- **Test** : `TestStart_R13_NoPlayers` (0 joueur, un refus puis un joueur qui rejoint, 1 joueur).
+- **🔴 Rouge** : `Start err = <nil>, want ErrNoPlayers`, `State() = Question, want Lobby`.
+- **🟢 Vert** : `if len(g.players) == 0 { return ErrNoPlayers }` dans `Start`, après le contrôle d'état.
+- **🔵 Refacto** : rien (seulement l'étiquette `// R13` sur l'erreur).
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
@@ -102,3 +108,4 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 | R10 | `TestJoin_R10_TokenFromSource`, `TestJoin_R10_TokensAreDistinct`, `TestJoin_R10_SourceFails`, `TestJoin_R10_ValidationBeforeToken` |
 | R12 | `TestTransitions_R12_R15` |
 | R15 | `TestTransitions_R12_R15` (cas « R15 : … ») |
+| R13 | `TestStart_R13_NoPlayers` |
