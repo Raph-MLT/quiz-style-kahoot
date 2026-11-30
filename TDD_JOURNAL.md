@@ -41,9 +41,17 @@
 
 Les 5 mutations ont été détectées, et le code a été restauré avec `git checkout`.
 
+## Cycle R5 : rejoindre (côté game)
+- **Décision** : `ErrGameNotFound` sera testé dans le store (étape 2), parce que seul le store connaît la liste des parties. `Join(pseudo, source)` renvoie déjà un token, pour éviter de modifier ce test au cycle R10.
+- **Tests** : `TestJoin_R5` (1 joueur, 2 joueurs dans l'ordre), `TestJoin_R5_GamesAreIndependent`.
+- **🔴 Rouge** : `PlayerCount() = 0, want 1`, `Players() = [], want ["Raph"]`. Le cas « B reste à 0 » passait déjà au rouge : c'est normal, il protège contre une régression.
+- **🟢 Vert** : un champ `players []string`, dans lequel `Join` fait un `append`.
+- **🔵 Refacto** : rien. Défaut noté : `Players()` expose la slice interne (une correction demande d'abord un test).
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
 | R1 | `TestNewCode_R1_FixedBytes`, `TestCodeAlphabet_R1_NoAmbiguousChars`, `TestNewCode_R1_CryptoRand`, `TestNewCode_R1_SourceFails` |
 | R2 | `TestUniqueCode_R2`, `TestUniqueCode_R2_SourceFails` |
 | R4 | `TestNewGame_R4` |
+| R5 | `TestJoin_R5`, `TestJoin_R5_GamesAreIndependent` (le cas « code inconnu » sera testé dans le store) |
