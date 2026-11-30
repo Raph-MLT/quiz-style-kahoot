@@ -1,6 +1,9 @@
 package game
 
-import "io"
+import (
+	"io"
+	"slices"
+)
 
 // State est l'état d'une partie. La valeur 0 veut dire « inconnu » :
 // une partie mal créée ne peut donc pas être en Lobby par accident.
@@ -43,5 +46,5 @@ func (g *Game) Join(pseudo string, src io.Reader) (string, error) {
 	return "", nil
 }
 
-// Players renvoie les pseudos dans l'ordre d'arrivée.
-func (g *Game) Players() []string { return g.players }
+// Players renvoie une copie des pseudos, dans l'ordre d'arrivée.
+func (g *Game) Players() []string { return slices.Clone(g.players) }
