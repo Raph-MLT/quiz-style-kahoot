@@ -99,7 +99,7 @@ func (g *Game) Join(pseudo string, src io.Reader) (string, error) {
 			return "", ErrPseudoTaken
 		}
 	}
-	token, err := newToken(src)
+	token, err := NewToken(src)
 	if err != nil {
 		return "", err
 	}
@@ -110,8 +110,8 @@ func (g *Game) Join(pseudo string, src io.Reader) (string, error) {
 // tokenBytes : 16 octets = 128 bits d'aléatoire, impossible à deviner (R10).
 const tokenBytes = 16
 
-// newToken lit tokenBytes octets dans src et les renvoie en hexadécimal.
-func newToken(src io.Reader) (string, error) {
+// NewToken lit tokenBytes octets dans src et les renvoie en hexadécimal.
+func NewToken(src io.Reader) (string, error) {
 	buf := make([]byte, tokenBytes)
 	if _, err := io.ReadFull(src, buf); err != nil {
 		return "", err
