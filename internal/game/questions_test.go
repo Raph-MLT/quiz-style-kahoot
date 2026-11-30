@@ -2,6 +2,7 @@ package game
 
 import (
 	"errors"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -75,5 +76,21 @@ func TestLoadQuestions_R16_Limits(t *testing.T) {
 	}
 	if len(got) != 2 || got[0].Answer != 0 || got[1].Answer != 3 {
 		t.Errorf("LoadQuestions = %+v, want 2 questions (answer 0 et 3)", got)
+	}
+}
+
+// R16 : le vrai fichier questions.json livré avec le projet est valide.
+func TestQuestionsFile_R16_IsValid(t *testing.T) {
+	f, err := os.Open("../../questions.json")
+	if err != nil {
+		t.Fatalf("ouverture : %v", err)
+	}
+	defer f.Close()
+	got, err := LoadQuestions(f)
+	if err != nil {
+		t.Fatalf("questions.json invalide : %v", err)
+	}
+	if len(got) < 3 {
+		t.Errorf("questions.json contient %d questions, want au moins 3", len(got))
 	}
 }
