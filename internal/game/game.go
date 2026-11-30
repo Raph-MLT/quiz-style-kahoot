@@ -1,6 +1,7 @@
 package game
 
 import (
+	"crypto/subtle"
 	"encoding/hex"
 	"errors"
 	"io"
@@ -15,7 +16,7 @@ var (
 	ErrPseudoTaken       = errors.New("pseudo déjà pris dans cette partie")                // R8
 	ErrInvalidTransition = errors.New("action impossible dans l'état actuel de la partie") // R12
 	ErrNoPlayers         = errors.New("impossible de démarrer : aucun joueur")             // R13
-	ErrNotHost           = errors.New("stub")
+	ErrNotHost           = errors.New("action réservée à l'hôte de la partie")             // R14
 )
 
 // State est l'état d'une partie. La valeur 0 veut dire « inconnu » :
@@ -115,6 +116,9 @@ const (
 
 // Start ouvre la première question (R12), s'il y a au moins un joueur (R13).
 func (g *Game) Start(hostToken string) error {
+	if !g.isHost(hostToken) {
+		return ErrNotHost
+	}
 	if g.state != Lobby {
 		return ErrInvalidTransition
 	}
@@ -129,6 +133,9 @@ func (g *Game) Start(hostToken string) error {
 // Next ferme la question ouverte, ou passe à la suivante,
 // ou termine la partie après la dernière (R12, R15).
 func (g *Game) Next(hostToken string) error {
+	if !g.isHost(hostToken) {
+		return ErrNotHost
+	}
 	switch g.state {
 	case QuestionOpen:
 		g.state = QuestionClosed
@@ -143,6 +150,13 @@ func (g *Game) Next(hostToken string) error {
 		return ErrInvalidTransition
 	}
 	return nil
+}
+
+// isHost dit si token est le token hôte (R14). Un token hôte vide n'autorise personne.
+// subtle.ConstantTimeCompare prend toujours le même temps : on ne peut pas deviner
+// le token en mesurant la durée de la comparaison.
+func (g *Game) isHost(token string) bool {
+	return g.hostToken != "" && subtle.ConstantTimeCompare([]byte(token), []byte(g.hostToken)) == 1
 }
 
 // CurrentQuestion renvoie l'index de la question en cours.
