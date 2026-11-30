@@ -35,6 +35,14 @@ func newGameWith(t *testing.T, pseudos ...string) *Game {
 	return g
 }
 
+// act joue l'action "start" ou "next" avec le token donné.
+func act(g *Game, action, token string) error {
+	if action == "start" {
+		return g.Start(token)
+	}
+	return g.Next(token)
+}
+
 // R4 : une nouvelle partie est dans l'état Lobby, garde son code et n'a aucun joueur.
 func TestNewGame_R4(t *testing.T) {
 	g := NewGame("AB3X9K", testHost, twoQuestions)
@@ -273,12 +281,6 @@ func TestTransitions_R12_R15(t *testing.T) {
 		{"Next en Lobby", twoQuestions, nil, "next", ErrInvalidTransition, Lobby, -1},
 		{"Next sur partie terminée", oneQuestion, []string{"start", "next", "next"}, "next", ErrInvalidTransition, Finished, -1},
 	}
-	do := func(g *Game, action string) error {
-		if action == "start" {
-			return g.Start(testHost)
-		}
-		return g.Next(testHost)
-	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			g := NewGame("AB3X9K", testHost, tc.questions)
@@ -286,11 +288,11 @@ func TestTransitions_R12_R15(t *testing.T) {
 				t.Fatalf("Join : erreur inattendue %v", err)
 			}
 			for i, a := range tc.setup {
-				if err := do(g, a); err != nil {
+				if err := act(g, a, testHost); err != nil {
 					t.Fatalf("setup[%d] %s : erreur inattendue %v", i, a, err)
 				}
 			}
-			err := do(g, tc.action)
+			err := act(g, tc.action, testHost)
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("%s : err = %v, want %v", tc.action, err, tc.wantErr)
 			}
@@ -372,13 +374,7 @@ func TestHostOnly_R14(t *testing.T) {
 				t.Fatalf("Join : erreur inattendue %v", err)
 			}
 			for i, a := range tc.setup {
-				var err error
-				if a == "start" {
-					err = g.Start(testHost)
-				} else {
-					err = g.Next(testHost)
-				}
-				if err != nil {
+				if err := act(g, a, testHost); err != nil {
 					t.Fatalf("setup[%d] %s : erreur inattendue %v", i, a, err)
 				}
 			}
@@ -386,11 +382,7 @@ func TestHostOnly_R14(t *testing.T) {
 			if tok == "<joueur>" {
 				tok = playerTok
 			}
-			if tc.action == "start" {
-				err = g.Start(tok)
-			} else {
-				err = g.Next(tok)
-			}
+			err = act(g, tc.action, tok)
 			if !errors.Is(err, ErrNotHost) {
 				t.Errorf("%s(%q) err = %v, want %v", tc.action, tok, err, ErrNotHost)
 			}

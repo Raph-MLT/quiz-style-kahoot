@@ -95,6 +95,13 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 - **🟢 Vert** : `if len(g.players) == 0 { return ErrNoPlayers }` dans `Start`, après le contrôle d'état.
 - **🔵 Refacto** : rien (seulement l'étiquette `// R13` sur l'erreur).
 
+## Cycle R14 : seul l'hôte pilote la partie
+- **Décisions** : le token est vérifié **avant** l'état (un non-hôte n'apprend rien sur la partie). Un token hôte vide n'autorise personne. La comparaison utilise `crypto/subtle.ConstantTimeCompare` (protection contre les attaques par mesure du temps, que les tests ne peuvent pas vérifier).
+- **Test** : `TestHostOnly_R14` (8 cas : token vide, faux, token d'un joueur, bon token en majuscules, Next sur question ouverte, fermée ou partie terminée, partie avec un token hôte vide). Chaque cas vérifie aussi que l'état et le n° de question n'ont pas changé.
+- **🔴 Rouge** : 8 cas rouges, par exemple `start("pirate") err = <nil>` et `CurrentQuestion() = 1, want 0`.
+- **🟢 Vert** : la méthode `isHost(token)`, appelée en premier dans `Start` et `Next`.
+- **🔵 Refacto** : la fonction d'aide de test `act(g, action, token)` remplace le code répété dans R12 et R14. Aucune assertion n'a été modifiée.
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
@@ -109,3 +116,4 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 | R12 | `TestTransitions_R12_R15` |
 | R15 | `TestTransitions_R12_R15` (cas « R15 : … ») |
 | R13 | `TestStart_R13_NoPlayers` |
+| R14 | `TestHostOnly_R14` |
