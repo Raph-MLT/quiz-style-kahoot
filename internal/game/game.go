@@ -61,6 +61,7 @@ type Game struct {
 	current   int // index de la question en cours
 	players   []*player
 	version   int           // augmente à chaque changement visible (B2)
+	stage     int           // augmente seulement aux étapes : arrivée, démarrage, suivante, fermeture
 	clock     Clock         // nil : pas de chrono
 	duration  time.Duration // durée d'une question (B1)
 	openedAt  time.Time     // ouverture de la question en cours
@@ -114,7 +115,7 @@ func (g *Game) Join(pseudo string, src io.Reader) (string, error) {
 		return "", err
 	}
 	g.players = append(g.players, &player{pseudo: pseudo, token: token, answers: map[int]int{}, points: map[int]int{}})
-	g.version++
+	g.bump()
 	return token, nil
 }
 
@@ -160,7 +161,7 @@ func (g *Game) Start(hostToken string) error {
 	g.state = QuestionOpen
 	g.current = 0
 	g.open()
-	g.version++
+	g.bump()
 	return nil
 }
 
@@ -184,7 +185,7 @@ func (g *Game) Next(hostToken string) error {
 	default:
 		return ErrInvalidTransition
 	}
-	g.version++
+	g.bump()
 	return nil
 }
 
@@ -235,8 +236,9 @@ func (g *Game) Answer(playerToken string, question, choice int) error {
 	p.points[question] = g.points(choice == g.questions[question].Answer)
 	if g.AnswerCount() == len(g.players) {
 		g.state = QuestionClosed // R20 : tout le monde a répondu
+		g.stage++
 	}
-	g.version++
+	g.version++ // une simple réponse ne change que la page hôte (compteur)
 	return nil
 }
 

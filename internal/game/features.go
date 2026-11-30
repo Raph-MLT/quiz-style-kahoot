@@ -51,10 +51,32 @@ func (g *Game) SetQuestions(hostToken string, questions []Question) error {
 		return err
 	}
 	g.questions = questions
-	g.version++
+	g.bump()
 	return nil
 }
 
-// Stubs, seront écrits à l'étape VERT.
-func (g *Game) StageVersion() int                              { return -1 }
-func (g *Game) Questions(hostToken string) ([]Question, error) { return nil, nil }
+// StageVersion n'augmente qu'aux étapes de la partie : c'est elle que suivent les
+// pages des joueurs, pour ne pas recharger à chaque réponse d'un camarade (B2).
+func (g *Game) StageVersion() int { return g.stage }
+
+// bump note un changement d'étape (les deux compteurs augmentent).
+func (g *Game) bump() {
+	g.version++
+	g.stage++
+}
+
+// Questions renvoie une copie des questions, bonnes réponses comprises : seulement
+// à l'hôte et en salle d'attente, pour la relecture (H2).
+func (g *Game) Questions(hostToken string) ([]Question, error) {
+	if !g.IsHost(hostToken) {
+		return nil, ErrNotHost
+	}
+	if g.state != Lobby {
+		return nil, ErrInvalidTransition
+	}
+	qs := make([]Question, len(g.questions))
+	for i, q := range g.questions {
+		qs[i] = Question{Text: q.Text, Choices: slices.Clone(q.Choices), Answer: q.Answer}
+	}
+	return qs, nil
+}

@@ -36,7 +36,7 @@ func (g *Game) expired() bool {
 func (g *Game) Tick() {
 	if g.expired() {
 		g.state = QuestionClosed
-		g.version++
+		g.bump()
 	}
 }
 
