@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -59,7 +60,10 @@ type Game struct {
 	state     State
 	current   int // index de la question en cours
 	players   []*player
-	version   int // augmente à chaque changement visible (B2)
+	version   int           // augmente à chaque changement visible (B2)
+	clock     Clock         // nil : pas de chrono
+	duration  time.Duration // durée d'une question (B1)
+	openedAt  time.Time     // ouverture de la question en cours
 }
 
 // player : un joueur et son token secret.
@@ -67,6 +71,7 @@ type player struct {
 	pseudo  string
 	token   string
 	answers map[int]int // n° de question → n° du choix
+	points  map[int]int // n° de question → points gagnés
 }
 
 // Question : un texte, des choix, et l'index de la bonne réponse (validée en R16).
@@ -78,7 +83,11 @@ type Question struct {
 
 // NewGame crée une partie en salle d'attente (R4).
 func NewGame(code, hostToken string, questions []Question, opts ...Option) *Game {
-	return &Game{code: code, hostToken: hostToken, questions: questions, state: Lobby}
+	g := &Game{code: code, hostToken: hostToken, questions: questions, state: Lobby}
+	for _, opt := range opts {
+		opt(g)
+	}
+	return g
 }
 
 func (g *Game) State() State { return g.state }
@@ -104,7 +113,7 @@ func (g *Game) Join(pseudo string, src io.Reader) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	g.players = append(g.players, &player{pseudo: pseudo, token: token, answers: map[int]int{}})
+	g.players = append(g.players, &player{pseudo: pseudo, token: token, answers: map[int]int{}, points: map[int]int{}})
 	g.version++
 	return token, nil
 }
@@ -150,6 +159,7 @@ func (g *Game) Start(hostToken string) error {
 	}
 	g.state = QuestionOpen
 	g.current = 0
+	g.open()
 	g.version++
 	return nil
 }
@@ -169,12 +179,20 @@ func (g *Game) Next(hostToken string) error {
 		} else {
 			g.current++
 			g.state = QuestionOpen
+			g.open()
 		}
 	default:
 		return ErrInvalidTransition
 	}
 	g.version++
 	return nil
+}
+
+// open note l'heure d'ouverture de la question en cours (chrono B1).
+func (g *Game) open() {
+	if g.clock != nil {
+		g.openedAt = g.clock.Now()
+	}
 }
 
 // IsHost dit si token est le token hôte (R14).
@@ -200,6 +218,10 @@ func (g *Game) Answer(playerToken string, question, choice int) error {
 	if g.state != QuestionOpen {
 		return ErrNoOpenQuestion
 	}
+	if g.expired() {
+		g.Tick() // la question se ferme : le serveur fait foi (B1)
+		return ErrTimeUp
+	}
 	if question != g.current {
 		return ErrWrongQuestion
 	}
@@ -210,6 +232,7 @@ func (g *Game) Answer(playerToken string, question, choice int) error {
 		return ErrAlreadyAnswered
 	}
 	p.answers[question] = choice
+	p.points[question] = g.points(choice == g.questions[question].Answer)
 	if g.AnswerCount() == len(g.players) {
 		g.state = QuestionClosed // R20 : tout le monde a répondu
 	}

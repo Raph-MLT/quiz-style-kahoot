@@ -17,9 +17,9 @@ func (g *Game) Scores() map[string]int {
 	scores := make(map[string]int, len(g.players))
 	for _, p := range g.players {
 		scores[p.pseudo] = 0
-		for q, choice := range p.answers {
+		for q, pts := range p.points {
 			if g.isClosed(q) {
-				scores[p.pseudo] += Points(choice == g.questions[q].Answer)
+				scores[p.pseudo] += pts
 			}
 		}
 	}
