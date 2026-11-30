@@ -54,6 +54,13 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 - **🟢 Vert** : `slices.Clone(g.players)`.
 - **🔵 Refacto** : rien.
 
+## Cycle R6 : normaliser le code
+- **Décision** : seuls les espaces **autour** sont retirés (`"ab 3x9k"` → `"AB 3X9K"`).
+- **Test** : `TestNormalizeCode_R6` (7 cas).
+- **🔴 Rouge** : le stub renvoyait `"?"`, donc les 7 cas étaient rouges, par exemple `NormalizeCode(" ab3x9k ") = "?", want "AB3X9K"`.
+- **🟢 Vert** : `strings.ToUpper(strings.TrimSpace(code))`.
+- **🔵 Refacto** : rien.
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
@@ -61,3 +68,4 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 | R2 | `TestUniqueCode_R2`, `TestUniqueCode_R2_SourceFails` |
 | R4 | `TestNewGame_R4` |
 | R5 | `TestJoin_R5`, `TestJoin_R5_GamesAreIndependent`, `TestPlayers_R5_ReturnsCopy` (le cas « code inconnu » sera testé dans le store) |
+| R6 | `TestNormalizeCode_R6` |
