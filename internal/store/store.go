@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"sync"
+	"time"
 
 	"quiz/internal/game"
 )
@@ -22,7 +23,7 @@ type Store struct {
 }
 
 // New crée un store vide qui tire son aléatoire de rnd.
-func New(rnd io.Reader) *Store {
+func New(rnd io.Reader, opts ...game.Option) *Store {
 	return &Store{games: map[string]*game.Game{}, rnd: rnd}
 }
 
@@ -66,6 +67,10 @@ func (s *Store) With(code string, fn func(*game.Game) error) error {
 	}
 	return fn(g)
 }
+
+// Stubs, seront écrits à l'étape VERT.
+func (s *Store) UseClock(c game.Clock)           {}
+func (s *Store) Prune(maxIdle time.Duration) int { return -1 }
 
 // Count renvoie le nombre de parties.
 func (s *Store) Count() int {
