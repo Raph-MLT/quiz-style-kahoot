@@ -81,6 +81,14 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 - **🟢 Vert** : `io.ReadFull` lit 16 octets, puis `hex.EncodeToString`, et le joueur est ajouté seulement après.
 - **🔵 Refacto** : la fonction `newToken(src)` et la constante `tokenBytes`, réutilisables pour le token hôte (R3).
 
+## Cycle R12 + R15 : transitions d'état
+- **⚠️ Changement de signature (accepté par l'utilisateur)** : `NewGame(code, hostToken, questions)`. Dans les tests, seuls les **appels** ont changé, aucune assertion.
+- **Décision** : l'état « Question » s'appelle `QuestionOpen` en Go (sinon il entrerait en conflit avec la struct `Question`). Il s'affiche « Question ».
+- **Test** : `TestTransitions_R12_R15` (11 cas : les 5 transitions valides, une partie à 1 question, et 5 transitions interdites qui ne doivent changer ni l'état ni le n° de question).
+- **🔴 Rouge** : 11 cas rouges, par exemple `State() = Lobby, want Question` et `start : err = <nil>, want stub`.
+- **🟢 Vert** : `Start` (seulement depuis Lobby), et `Next` avec un `switch` (Question → fermée → suivante ou Finished).
+- **🔵 Refacto** : les erreurs sont regroupées dans un seul bloc `var (...)` en haut de `game.go`.
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
@@ -92,3 +100,5 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 | R7 | `TestJoin_R7_PseudoValidation` |
 | R8 | `TestJoin_R8_PseudoTaken` |
 | R10 | `TestJoin_R10_TokenFromSource`, `TestJoin_R10_TokensAreDistinct`, `TestJoin_R10_SourceFails`, `TestJoin_R10_ValidationBeforeToken` |
+| R12 | `TestTransitions_R12_R15` |
+| R15 | `TestTransitions_R12_R15` (cas « R15 : … ») |

@@ -9,6 +9,13 @@ import (
 	"unicode/utf8"
 )
 
+// Erreurs métier de la partie.
+var (
+	ErrInvalidPseudo     = errors.New("pseudo invalide : 1 à 20 caractères")               // R7
+	ErrPseudoTaken       = errors.New("pseudo déjà pris dans cette partie")                // R8
+	ErrInvalidTransition = errors.New("action impossible dans l'état actuel de la partie") // R12
+)
+
 // State est l'état d'une partie. La valeur 0 veut dire « inconnu » :
 // une partie mal créée ne peut donc pas être en Lobby par accident.
 type State int
@@ -98,20 +105,11 @@ func newToken(src io.Reader) (string, error) {
 func (g *Game) Players() []string { return slices.Clone(g.players) }
 
 // Longueur d'un pseudo en caractères (runes), après nettoyage (R7).
-// Si on les change, mettre à jour le message de ErrInvalidPseudo.
+// Si on les change, mettre à jour le message de ErrInvalidPseudo (en haut du fichier).
 const (
 	minPseudoLen = 1
 	maxPseudoLen = 20
 )
-
-// ErrInvalidPseudo : pseudo vide ou trop long après nettoyage (R7).
-var ErrInvalidPseudo = errors.New("pseudo invalide : 1 à 20 caractères")
-
-// ErrPseudoTaken : un joueur a déjà ce pseudo, sans tenir compte de la casse (R8).
-var ErrPseudoTaken = errors.New("pseudo déjà pris dans cette partie")
-
-// ErrInvalidTransition : action impossible dans l'état actuel (R12).
-var ErrInvalidTransition = errors.New("action impossible dans l'état actuel de la partie")
 
 // Start ouvre la première question (R12).
 func (g *Game) Start(hostToken string) error {
