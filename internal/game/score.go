@@ -1,7 +1,29 @@
 package game
 
-// Points : stub, sera écrit à l'étape VERT.
-func Points(correct bool) int { return -1 }
+// Points : 1000 pour une bonne réponse, 0 sinon (R21).
+func Points(correct bool) int {
+	if correct {
+		return 1000
+	}
+	return 0
+}
 
-// Scores : stub, sera écrit à l'étape VERT.
-func (g *Game) Scores() map[string]int { return nil }
+// Scores renvoie le score de chaque joueur (par pseudo). Une réponse ne compte
+// qu'une fois sa question fermée, pour ne pas révéler la bonne réponse (R21).
+func (g *Game) Scores() map[string]int {
+	scores := make(map[string]int, len(g.players))
+	for _, p := range g.players {
+		scores[p.pseudo] = 0
+		for q, choice := range p.answers {
+			if g.isClosed(q) {
+				scores[p.pseudo] += Points(choice == g.questions[q].Answer)
+			}
+		}
+	}
+	return scores
+}
+
+// isClosed dit si la question q est fermée (déjà passée, ou en cours mais plus ouverte).
+func (g *Game) isClosed(q int) bool {
+	return q < g.current || (q == g.current && g.state != QuestionOpen)
+}
