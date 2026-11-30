@@ -166,8 +166,7 @@ type page struct {
 	Question    string
 	Choices     []string
 	AnswerCount int
-	Correct     int
-	Revealed    bool
+	Correct     int // 0 tant que la question n'est pas fermée
 	Leaderboard []game.Entry
 	Pseudo      string
 	Answered    bool
@@ -187,7 +186,7 @@ func newPage(g *game.Game) page {
 		Leaderboard: g.Leaderboard(),
 	}
 	p.Question, p.Choices, _ = g.QuestionText()
-	p.Correct, p.Revealed = g.RevealedAnswer()
+	p.Correct, _ = g.RevealedAnswer()
 	return p
 }
 

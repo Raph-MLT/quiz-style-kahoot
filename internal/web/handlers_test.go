@@ -263,6 +263,7 @@ func TestAnswer_HTTP(t *testing.T) {
 		wantStatus       int
 	}{
 		{"sans cookie joueur", "0", "1", nil, http.StatusForbidden},
+		{"sans cookie joueur ET formulaire invalide : l'identité d'abord", "x", "abc", nil, http.StatusForbidden},
 		{"cookie hôte n'est pas un joueur", "0", "1", []*http.Cookie{{Name: "player_" + code, Value: host.Value}}, http.StatusForbidden},
 		{"choix pas un nombre", "0", "abc", []*http.Cookie{players["Raph"]}, http.StatusBadRequest},
 		{"choix hors limites", "0", "9", []*http.Cookie{players["Raph"]}, http.StatusBadRequest},
