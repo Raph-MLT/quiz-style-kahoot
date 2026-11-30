@@ -3,6 +3,7 @@ package game
 import (
 	"errors"
 	"io"
+	"strings"
 )
 
 // codeAlphabet : chiffres et majuscules, sans 0 O 1 I L (R1).
@@ -44,5 +45,5 @@ func UniqueCode(r io.Reader, exists func(string) bool) (string, error) {
 	return "", ErrTooManyCollisions
 }
 
-// NormalizeCode : stub, sera écrit à l'étape VERT.
-func NormalizeCode(code string) string { return "?" }
+// NormalizeCode retire les espaces autour et met en majuscules (R6).
+func NormalizeCode(code string) string { return strings.ToUpper(strings.TrimSpace(code)) }
