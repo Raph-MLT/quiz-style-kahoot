@@ -38,9 +38,12 @@ func (s State) String() string {
 
 // Game est une partie de quiz.
 type Game struct {
-	code    string
-	state   State
-	players []string
+	code      string
+	hostToken string
+	questions []Question
+	state     State
+	current   int // index de la question en cours
+	players   []string
 }
 
 // Question : un texte, des choix, et l'index de la bonne réponse (validée en R16).
@@ -52,7 +55,7 @@ type Question struct {
 
 // NewGame crée une partie en salle d'attente (R4).
 func NewGame(code, hostToken string, questions []Question) *Game {
-	return &Game{code: code, state: Lobby}
+	return &Game{code: code, hostToken: hostToken, questions: questions, state: Lobby}
 }
 
 func (g *Game) State() State { return g.state }
@@ -107,10 +110,37 @@ var ErrInvalidPseudo = errors.New("pseudo invalide : 1 à 20 caractères")
 // ErrPseudoTaken : un joueur a déjà ce pseudo, sans tenir compte de la casse (R8).
 var ErrPseudoTaken = errors.New("pseudo déjà pris dans cette partie")
 
-// ErrInvalidTransition : stub.
-var ErrInvalidTransition = errors.New("stub")
+// ErrInvalidTransition : action impossible dans l'état actuel (R12).
+var ErrInvalidTransition = errors.New("action impossible dans l'état actuel de la partie")
 
-// Start, Next, CurrentQuestion : stubs, seront écrits à l'étape VERT.
-func (g *Game) Start(hostToken string) error { return nil }
-func (g *Game) Next(hostToken string) error  { return nil }
-func (g *Game) CurrentQuestion() int         { return -1 }
+// Start ouvre la première question (R12).
+func (g *Game) Start(hostToken string) error {
+	if g.state != Lobby {
+		return ErrInvalidTransition
+	}
+	g.state = QuestionOpen
+	g.current = 0
+	return nil
+}
+
+// Next ferme la question ouverte, ou passe à la suivante,
+// ou termine la partie après la dernière (R12, R15).
+func (g *Game) Next(hostToken string) error {
+	switch g.state {
+	case QuestionOpen:
+		g.state = QuestionClosed
+	case QuestionClosed:
+		if g.current == len(g.questions)-1 {
+			g.state = Finished
+		} else {
+			g.current++
+			g.state = QuestionOpen
+		}
+	default:
+		return ErrInvalidTransition
+	}
+	return nil
+}
+
+// CurrentQuestion renvoie l'index de la question en cours.
+func (g *Game) CurrentQuestion() int { return g.current }
