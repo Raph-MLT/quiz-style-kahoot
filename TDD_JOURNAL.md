@@ -68,6 +68,12 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 - **🟢 Vert** : `strings.TrimSpace`, puis un refus si le nombre de runes est < 1 ou > 20.
 - **🔵 Refacto** : les constantes `minPseudoLen` et `maxPseudoLen`.
 
+## Cycle R8 : pseudo unique sans tenir compte de la casse
+- **Test** : `TestJoin_R8_PseudoTaken` (8 cas : identique, minuscules, majuscules, nettoyé avant comparaison, accent en majuscule, doublon pas en 1re position, 2 pseudos différents).
+- **🔴 Rouge** : 6 cas de doublon rouges, par exemple `Join("raph") err = <nil>` et `Players() = ["Raph" "raph"], want ["Raph"]`.
+- **🟢 Vert** : une boucle sur les joueurs avec `strings.EqualFold`, placée après le nettoyage.
+- **🔵 Refacto** : la fonction d'aide de test `newGameWith(t, pseudos...)` remplace le code de préparation répété dans R7 et R8. Aucune assertion n'a été modifiée.
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
@@ -77,3 +83,4 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 | R5 | `TestJoin_R5`, `TestJoin_R5_GamesAreIndependent`, `TestPlayers_R5_ReturnsCopy` (le cas « code inconnu » sera testé dans le store) |
 | R6 | `TestNormalizeCode_R6` |
 | R7 | `TestJoin_R7_PseudoValidation` |
+| R8 | `TestJoin_R8_PseudoTaken` |

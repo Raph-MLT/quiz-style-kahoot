@@ -8,6 +8,18 @@ import (
 	"testing"
 )
 
+// newGameWith crée une partie en Lobby où les pseudos donnés ont déjà rejoint.
+func newGameWith(t *testing.T, pseudos ...string) *Game {
+	t.Helper()
+	g := NewGame("AB3X9K")
+	for _, p := range pseudos {
+		if _, err := g.Join(p, rand.Reader); err != nil {
+			t.Fatalf("Join(%q) : erreur inattendue %v", p, err)
+		}
+	}
+	return g
+}
+
 // R4 : une nouvelle partie est dans l'état Lobby, garde son code et n'a aucun joueur.
 func TestNewGame_R4(t *testing.T) {
 	g := NewGame("AB3X9K")
@@ -103,10 +115,7 @@ func TestJoin_R7_PseudoValidation(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			g := NewGame("AB3X9K")
-			if _, err := g.Join("Zoé", rand.Reader); err != nil {
-				t.Fatalf("Join(Zoé) : erreur inattendue %v", err)
-			}
+			g := newGameWith(t, "Zoé")
 			_, err := g.Join(tc.pseudo, rand.Reader)
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("Join(%q) err = %v, want %v", tc.pseudo, err, tc.wantErr)
@@ -138,12 +147,7 @@ func TestJoin_R8_PseudoTaken(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			g := NewGame("AB3X9K")
-			for _, p := range tc.existing {
-				if _, err := g.Join(p, rand.Reader); err != nil {
-					t.Fatalf("Join(%q) : erreur inattendue %v", p, err)
-				}
-			}
+			g := newGameWith(t, tc.existing...)
 			_, err := g.Join(tc.pseudo, rand.Reader)
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("Join(%q) err = %v, want %v", tc.pseudo, err, tc.wantErr)
