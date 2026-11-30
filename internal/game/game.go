@@ -20,8 +20,8 @@ var (
 	ErrNoOpenQuestion     = errors.New("aucune question ouverte")                           // R18
 	ErrWrongQuestion      = errors.New("ce n'est pas la question en cours")                 // R18
 	ErrInvalidChoice      = errors.New("choix invalide")                                    // R18
-	ErrAlreadyAnswered    = errors.New("stub")
-	ErrGameAlreadyStarted = errors.New("la partie a déjà commencé") // R9
+	ErrAlreadyAnswered    = errors.New("tu as déjà répondu à cette question")               // R19
+	ErrGameAlreadyStarted = errors.New("la partie a déjà commencé")                         // R9
 )
 
 // State est l'état d'une partie. La valeur 0 veut dire « inconnu » :
@@ -187,7 +187,7 @@ func sameToken(given, expected string) bool {
 // CurrentQuestion renvoie l'index de la question en cours.
 func (g *Game) CurrentQuestion() int { return g.current }
 
-// Answer enregistre le choix d'un joueur pour la question en cours (R17, R18).
+// Answer enregistre le choix d'un joueur pour la question en cours, une seule fois (R17, R18, R19).
 func (g *Game) Answer(playerToken string, question, choice int) error {
 	p := g.playerByToken(playerToken)
 	if p == nil {
@@ -201,6 +201,9 @@ func (g *Game) Answer(playerToken string, question, choice int) error {
 	}
 	if choice < 0 || choice >= len(g.questions[g.current].Choices) {
 		return ErrInvalidChoice
+	}
+	if _, done := p.answers[question]; done {
+		return ErrAlreadyAnswered
 	}
 	p.answers[question] = choice
 	return nil
@@ -227,5 +230,12 @@ func (g *Game) AnswerCount() int {
 	return n
 }
 
-// AnswerOf : stub, sera écrit à l'étape VERT.
-func (g *Game) AnswerOf(playerToken string) (int, bool) { return -1, true }
+// AnswerOf renvoie le choix du joueur pour la question en cours, s'il a répondu.
+func (g *Game) AnswerOf(playerToken string) (int, bool) {
+	p := g.playerByToken(playerToken)
+	if p == nil {
+		return 0, false
+	}
+	c, ok := p.answers[g.current]
+	return c, ok
+}
