@@ -169,6 +169,9 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 - **🟢 Vert** : `sort.Slice` (score ↓, puis `ToLower(pseudo)` ↑), puis le calcul des rangs : même score que le précédent → même rang, sinon rang = position + 1.
 - **🔵 Refacto** : rien.
 
+## ✅ Test de mutation : groupes « questions », « réponses », « score » et « classement »
+16 mutations, toutes détectées par un vrai test (aucun simple échec de compilation) : joueur inconnu accepté, question fermée acceptée, n° de question non vérifié, `>=` → `>` sur le choix, 2e réponse acceptée, fermeture auto supprimée ou déclenchée dès la 1re réponse, score compté pendant la question, mauvaise réponse = 1000, tri croissant, égalité sensible à la casse, rangs denses (1, 2, 2, 3), pas de rang partagé, bonne réponse absente acceptée, champs inconnus acceptés, 5 choix acceptés.
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
