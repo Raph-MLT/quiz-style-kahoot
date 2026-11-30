@@ -16,6 +16,9 @@ type State int
 const (
 	stateUnknown State = iota
 	Lobby
+	QuestionOpen
+	QuestionClosed
+	Finished
 )
 
 // String rend les messages d'échec lisibles (« Lobby » au lieu de « 1 »).
@@ -23,6 +26,12 @@ func (s State) String() string {
 	switch s {
 	case Lobby:
 		return "Lobby"
+	case QuestionOpen:
+		return "Question"
+	case QuestionClosed:
+		return "QuestionClosed"
+	case Finished:
+		return "Finished"
 	}
 	return "inconnu"
 }
@@ -34,8 +43,15 @@ type Game struct {
 	players []string
 }
 
+// Question : un texte, des choix, et l'index de la bonne réponse (validée en R16).
+type Question struct {
+	Text    string
+	Choices []string
+	Answer  int
+}
+
 // NewGame crée une partie en salle d'attente (R4).
-func NewGame(code string) *Game {
+func NewGame(code, hostToken string, questions []Question) *Game {
 	return &Game{code: code, state: Lobby}
 }
 
@@ -90,3 +106,11 @@ var ErrInvalidPseudo = errors.New("pseudo invalide : 1 à 20 caractères")
 
 // ErrPseudoTaken : un joueur a déjà ce pseudo, sans tenir compte de la casse (R8).
 var ErrPseudoTaken = errors.New("pseudo déjà pris dans cette partie")
+
+// ErrInvalidTransition : stub.
+var ErrInvalidTransition = errors.New("stub")
+
+// Start, Next, CurrentQuestion : stubs, seront écrits à l'étape VERT.
+func (g *Game) Start(hostToken string) error { return nil }
+func (g *Game) Next(hostToken string) error  { return nil }
+func (g *Game) CurrentQuestion() int         { return -1 }

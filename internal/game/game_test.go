@@ -10,10 +10,23 @@ import (
 	"testing"
 )
 
+// Données de test communes.
+const testHost = "host-token"
+
+var (
+	oneQuestion = []Question{
+		{Text: "2 + 2 ?", Choices: []string{"3", "4"}, Answer: 1},
+	}
+	twoQuestions = []Question{
+		{Text: "2 + 2 ?", Choices: []string{"3", "4"}, Answer: 1},
+		{Text: "Capitale de la France ?", Choices: []string{"Paris", "Lyon", "Nice"}, Answer: 0},
+	}
+)
+
 // newGameWith crée une partie en Lobby où les pseudos donnés ont déjà rejoint.
 func newGameWith(t *testing.T, pseudos ...string) *Game {
 	t.Helper()
-	g := NewGame("AB3X9K")
+	g := NewGame("AB3X9K", testHost, twoQuestions)
 	for _, p := range pseudos {
 		if _, err := g.Join(p, rand.Reader); err != nil {
 			t.Fatalf("Join(%q) : erreur inattendue %v", p, err)
@@ -24,7 +37,7 @@ func newGameWith(t *testing.T, pseudos ...string) *Game {
 
 // R4 : une nouvelle partie est dans l'état Lobby, garde son code et n'a aucun joueur.
 func TestNewGame_R4(t *testing.T) {
-	g := NewGame("AB3X9K")
+	g := NewGame("AB3X9K", testHost, twoQuestions)
 
 	if got, want := g.State(), Lobby; got != want {
 		t.Errorf("State() = %v, want %v", got, want)
@@ -49,7 +62,7 @@ func TestJoin_R5(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			g := NewGame("AB3X9K")
+			g := NewGame("AB3X9K", testHost, twoQuestions)
 			for _, p := range tc.pseudos {
 				if _, err := g.Join(p, rand.Reader); err != nil {
 					t.Fatalf("Join(%q) : erreur inattendue %v", p, err)
@@ -67,7 +80,7 @@ func TestJoin_R5(t *testing.T) {
 
 // R5 : rejoindre la partie A ne change pas la partie B.
 func TestJoin_R5_GamesAreIndependent(t *testing.T) {
-	a, b := NewGame("AAAAAA"), NewGame("BBBBBB")
+	a, b := NewGame("AAAAAA", testHost, twoQuestions), NewGame("BBBBBB", testHost, twoQuestions)
 	if _, err := a.Join("Raph", rand.Reader); err != nil {
 		t.Fatalf("Join : erreur inattendue %v", err)
 	}
@@ -81,7 +94,7 @@ func TestJoin_R5_GamesAreIndependent(t *testing.T) {
 
 // R5 (protection) : modifier la liste reçue de Players() ne doit pas modifier la partie.
 func TestPlayers_R5_ReturnsCopy(t *testing.T) {
-	g := NewGame("AB3X9K")
+	g := NewGame("AB3X9K", testHost, twoQuestions)
 	if _, err := g.Join("Raph", rand.Reader); err != nil {
 		t.Fatalf("Join : erreur inattendue %v", err)
 	}
@@ -163,7 +176,7 @@ func TestJoin_R8_PseudoTaken(t *testing.T) {
 
 // R10 : chaque joueur reçoit un token secret : 16 octets de la source, en hexadécimal (32 caractères).
 func TestJoin_R10_TokenFromSource(t *testing.T) {
-	g := NewGame("AB3X9K")
+	g := NewGame("AB3X9K", testHost, twoQuestions)
 	src := bytes.NewReader([]byte{0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
 		0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f})
 	got, err := g.Join("Raph", src)
@@ -178,7 +191,7 @@ func TestJoin_R10_TokenFromSource(t *testing.T) {
 // R10 : avec crypto/rand, deux joueurs ont deux tokens différents de 32 caractères hexadécimaux.
 func TestJoin_R10_TokensAreDistinct(t *testing.T) {
 	hex32 := regexp.MustCompile(`^[0-9a-f]{32}$`)
-	g := NewGame("AB3X9K")
+	g := NewGame("AB3X9K", testHost, twoQuestions)
 	t1, err1 := g.Join("Raph", rand.Reader)
 	t2, err2 := g.Join("Léa", rand.Reader)
 	if err1 != nil || err2 != nil {
@@ -229,6 +242,65 @@ func TestJoin_R10_ValidationBeforeToken(t *testing.T) {
 			}
 			if tok != "" {
 				t.Errorf("token = %q, want \"\"", tok)
+			}
+		})
+	}
+}
+
+// R12 + R15 : Lobby → Question → QuestionClosed → … → Finished.
+// Toute autre transition renvoie ErrInvalidTransition et ne change rien.
+// La partie a 1 joueur et le bon token hôte. "setup" est joué d'abord (doit réussir),
+// puis "action" est testée. wantIndex = -1 : pas de question en cours à vérifier (Finished).
+func TestTransitions_R12_R15(t *testing.T) {
+	tests := []struct {
+		name      string
+		questions []Question
+		setup     []string
+		action    string
+		wantErr   error
+		wantState State
+		wantIndex int
+	}{
+		{"Lobby → Start → Question n°0", twoQuestions, nil, "start", nil, QuestionOpen, 0},
+		{"Question n°0 → Next → fermée", twoQuestions, []string{"start"}, "next", nil, QuestionClosed, 0},
+		{"fermée n°0 → Next → Question n°1", twoQuestions, []string{"start", "next"}, "next", nil, QuestionOpen, 1},
+		{"Question n°1 (dernière) → Next → fermée", twoQuestions, []string{"start", "next", "next"}, "next", nil, QuestionClosed, 1},
+		{"R15 : dernière fermée → Next → Finished", twoQuestions, []string{"start", "next", "next", "next"}, "next", nil, Finished, -1},
+		{"R15 : partie à 1 question → Finished", oneQuestion, []string{"start", "next"}, "next", nil, Finished, -1},
+		{"Start pendant une question", twoQuestions, []string{"start"}, "start", ErrInvalidTransition, QuestionOpen, 0},
+		{"Start sur question fermée", twoQuestions, []string{"start", "next"}, "start", ErrInvalidTransition, QuestionClosed, 0},
+		{"Start sur partie terminée", oneQuestion, []string{"start", "next", "next"}, "start", ErrInvalidTransition, Finished, -1},
+		{"Next en Lobby", twoQuestions, nil, "next", ErrInvalidTransition, Lobby, -1},
+		{"Next sur partie terminée", oneQuestion, []string{"start", "next", "next"}, "next", ErrInvalidTransition, Finished, -1},
+	}
+	do := func(g *Game, action string) error {
+		if action == "start" {
+			return g.Start(testHost)
+		}
+		return g.Next(testHost)
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			g := NewGame("AB3X9K", testHost, tc.questions)
+			if _, err := g.Join("Raph", rand.Reader); err != nil {
+				t.Fatalf("Join : erreur inattendue %v", err)
+			}
+			for i, a := range tc.setup {
+				if err := do(g, a); err != nil {
+					t.Fatalf("setup[%d] %s : erreur inattendue %v", i, a, err)
+				}
+			}
+			err := do(g, tc.action)
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("%s : err = %v, want %v", tc.action, err, tc.wantErr)
+			}
+			if got := g.State(); got != tc.wantState {
+				t.Errorf("State() = %v, want %v", got, tc.wantState)
+			}
+			if tc.wantIndex >= 0 {
+				if got := g.CurrentQuestion(); got != tc.wantIndex {
+					t.Errorf("CurrentQuestion() = %d, want %d", got, tc.wantIndex)
+				}
 			}
 		})
 	}
