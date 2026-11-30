@@ -2,6 +2,7 @@
 package web
 
 import (
+	"context"
 	"embed"
 	"errors"
 	"html/template"
@@ -23,6 +24,15 @@ type server struct {
 	store     *store.Store
 	questions []game.Question
 	tmpl      *template.Template
+}
+
+// Stubs (PDF), seront écrits à l'étape VERT.
+type Generator func(ctx context.Context, pdf []byte, n int) ([]game.Question, error)
+
+const maxPDFBytes = 20 << 20
+
+func NewWithGenerator(s *store.Store, questions []game.Question, gen Generator) http.Handler {
+	return New(s, questions)
 }
 
 // New renvoie le routeur HTTP du quiz.
