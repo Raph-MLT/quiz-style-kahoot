@@ -74,6 +74,13 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 - **🟢 Vert** : une boucle sur les joueurs avec `strings.EqualFold`, placée après le nettoyage.
 - **🔵 Refacto** : la fonction d'aide de test `newGameWith(t, pseudos...)` remplace le code de préparation répété dans R7 et R8. Aucune assertion n'a été modifiée.
 
+## Cycle R10 : token joueur
+- **Décision** : R9 est reporté après R13, pour qu'il utilise le vrai `Start` au lieu de modifier un champ privé. Le token fait 16 octets de la source, en hexadécimal (32 caractères).
+- **Tests** : `TestJoin_R10_TokenFromSource` (valeur calculée à la main), `TestJoin_R10_TokensAreDistinct`, `TestJoin_R10_SourceFails` (joueur non ajouté), `TestJoin_R10_ValidationBeforeToken` (la source en panne n'est pas lue si le pseudo est refusé).
+- **🔴 Rouge** : `token = "", want "000102…0f"`, `err = <nil>, want errBoom`, `Players() = ["Zoé" "Raph"], want ["Zoé"]`. `ValidationBeforeToken` passait déjà (il protège l'ordre des opérations).
+- **🟢 Vert** : `io.ReadFull` lit 16 octets, puis `hex.EncodeToString`, et le joueur est ajouté seulement après.
+- **🔵 Refacto** : la fonction `newToken(src)` et la constante `tokenBytes`, réutilisables pour le token hôte (R3).
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
@@ -84,3 +91,4 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 | R6 | `TestNormalizeCode_R6` |
 | R7 | `TestJoin_R7_PseudoValidation` |
 | R8 | `TestJoin_R8_PseudoTaken` |
+| R10 | `TestJoin_R10_TokenFromSource`, `TestJoin_R10_TokensAreDistinct`, `TestJoin_R10_SourceFails`, `TestJoin_R10_ValidationBeforeToken` |
