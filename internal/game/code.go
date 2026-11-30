@@ -43,3 +43,6 @@ func UniqueCode(r io.Reader, exists func(string) bool) (string, error) {
 	}
 	return "", ErrTooManyCollisions
 }
+
+// NormalizeCode : stub, sera écrit à l'étape VERT.
+func NormalizeCode(code string) string { return "?" }

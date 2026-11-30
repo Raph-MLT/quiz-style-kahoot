@@ -174,3 +174,25 @@ func TestUniqueCode_R2_SourceFails(t *testing.T) {
 		t.Errorf("exists appelé %d fois, want 0", calls)
 	}
 }
+
+// R6 : le code est insensible à la casse et aux espaces autour.
+func TestNormalizeCode_R6(t *testing.T) {
+	tests := []struct {
+		name, in, want string
+	}{
+		{"exemple de la règle", " ab3x9k ", "AB3X9K"},
+		{"déjà propre", "AB3X9K", "AB3X9K"},
+		{"casse mélangée", "Ab3X9k", "AB3X9K"},
+		{"tabulation et retour à la ligne", "\tab3x9k\n", "AB3X9K"},
+		{"vide", "", ""},
+		{"espaces seuls", "   ", ""},
+		{"espace au milieu gardé", "ab 3x9k", "AB 3X9K"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := NormalizeCode(tc.in); got != tc.want {
+				t.Errorf("NormalizeCode(%q) = %q, want %q", tc.in, got, tc.want)
+			}
+		})
+	}
+}
