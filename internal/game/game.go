@@ -65,3 +65,6 @@ const (
 
 // ErrInvalidPseudo : pseudo vide ou trop long après nettoyage (R7).
 var ErrInvalidPseudo = errors.New("pseudo invalide : 1 à 20 caractères")
+
+// ErrPseudoTaken : stub.
+var ErrPseudoTaken = errors.New("stub")

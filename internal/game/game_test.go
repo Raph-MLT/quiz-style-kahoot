@@ -117,3 +117,40 @@ func TestJoin_R7_PseudoValidation(t *testing.T) {
 		})
 	}
 }
+
+// R8 : pseudo unique dans la partie, sans tenir compte de la casse, sinon ErrPseudoTaken.
+func TestJoin_R8_PseudoTaken(t *testing.T) {
+	tests := []struct {
+		name        string
+		existing    []string
+		pseudo      string
+		wantErr     error
+		wantPlayers []string
+	}{
+		{"identique", []string{"Raph"}, "Raph", ErrPseudoTaken, []string{"Raph"}},
+		{"minuscules", []string{"Raph"}, "raph", ErrPseudoTaken, []string{"Raph"}},
+		{"majuscules", []string{"Raph"}, "RAPH", ErrPseudoTaken, []string{"Raph"}},
+		{"nettoyé avant comparaison", []string{"Raph"}, "  raph  ", ErrPseudoTaken, []string{"Raph"}},
+		{"accent en majuscule", []string{"Zoé"}, "ZOÉ", ErrPseudoTaken, []string{"Zoé"}},
+		{"doublon pas en 1re position", []string{"Léa", "Raph"}, "raph", ErrPseudoTaken, []string{"Léa", "Raph"}},
+		{"pseudo différent", []string{"Raph"}, "Raph2", nil, []string{"Raph", "Raph2"}},
+		{"espace au milieu = différent", []string{"Raph"}, "Raph M", nil, []string{"Raph", "Raph M"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			g := NewGame("AB3X9K")
+			for _, p := range tc.existing {
+				if _, err := g.Join(p, rand.Reader); err != nil {
+					t.Fatalf("Join(%q) : erreur inattendue %v", p, err)
+				}
+			}
+			_, err := g.Join(tc.pseudo, rand.Reader)
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("Join(%q) err = %v, want %v", tc.pseudo, err, tc.wantErr)
+			}
+			if got := g.Players(); !slices.Equal(got, tc.wantPlayers) {
+				t.Errorf("Players() = %q, want %q", got, tc.wantPlayers)
+			}
+		})
+	}
+}
