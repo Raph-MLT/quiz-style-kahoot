@@ -206,6 +206,9 @@ func (g *Game) Answer(playerToken string, question, choice int) error {
 		return ErrAlreadyAnswered
 	}
 	p.answers[question] = choice
+	if g.AnswerCount() == len(g.players) {
+		g.state = QuestionClosed // R20 : tout le monde a répondu
+	}
 	return nil
 }
 
