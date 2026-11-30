@@ -1,9 +1,12 @@
 package game
 
-// Points : 1000 pour une bonne réponse, 0 sinon (R21).
+// pointsCorrect : points d'une bonne réponse (R21).
+const pointsCorrect = 1000
+
+// Points : pointsCorrect pour une bonne réponse, 0 sinon (R21).
 func Points(correct bool) int {
 	if correct {
-		return 1000
+		return pointsCorrect
 	}
 	return 0
 }
