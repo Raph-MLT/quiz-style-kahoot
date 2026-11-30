@@ -10,7 +10,20 @@
 <section>
   <h2>Animer une partie</h2>
   <form method="post" action="/games">
-    <button>Créer une partie</button>
+    <button>Créer une partie (questions par défaut)</button>
   </form>
+</section>
+<section>
+  <h2>Créer un quiz à partir d'un cours</h2>
+  {{if .PDF}}
+  <form method="post" action="/games/pdf" enctype="multipart/form-data">
+    <label>Cours en PDF (20 Mo maximum) <input type="file" name="pdf" accept="application/pdf,.pdf" required></label>
+    <label>Nombre de questions <input type="number" name="n" min="5" max="15" value="10" required></label>
+    <button>Générer le quiz</button>
+  </form>
+  <p class="meta">L'IA lit le cours et écrit les questions : compte jusqu'à une minute. Le PDF est envoyé à l'API Claude (Anthropic).</p>
+  {{else}}
+  <p class="meta">Indisponible : le serveur n'a pas de clé API (variable <code>ANTHROPIC_API_KEY</code>).</p>
+  {{end}}
 </section>
 {{template "bottom"}}

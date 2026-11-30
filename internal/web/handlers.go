@@ -2,10 +2,13 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"embed"
 	"errors"
+	"fmt"
 	"html/template"
+	"io"
 	"log"
 	"net/http"
 	"strconv"
@@ -17,34 +20,49 @@ import (
 //go:embed templates/*.html static/*
 var files embed.FS
 
-// errBadForm : un champ de formulaire n'est pas un nombre.
-var errBadForm = errors.New("formulaire invalide")
+// Erreurs propres au web.
+var (
+	errBadForm     = errors.New("formulaire invalide")
+	errBadPDF      = errors.New("envoi du cours refusé")
+	errTooBig      = errors.New("fichier trop gros (20 Mo maximum)")
+	errGeneration  = errors.New("la génération du quiz a échoué, réessaie avec un autre PDF ou plus tard")
+	errNoGenerator = errors.New("la création de quiz à partir d'un PDF n'est pas activée sur ce serveur (pas de clé API)")
+)
 
 type server struct {
 	store     *store.Store
 	questions []game.Question
+	gen       Generator
 	tmpl      *template.Template
 }
 
-// Stubs (PDF), seront écrits à l'étape VERT.
+// Generator fabrique n questions à partir d'un PDF (en vrai : quizgen, avec l'API Claude).
 type Generator func(ctx context.Context, pdf []byte, n int) ([]game.Question, error)
 
-const maxPDFBytes = 20 << 20
+// Limites de la création par PDF.
+const (
+	maxPDFBytes  = 20 << 20 // 20 Mo, sous la limite de l'API (32 Mo par requête)
+	minGenerated = 5
+	maxGenerated = 15
+)
 
-func NewWithGenerator(s *store.Store, questions []game.Question, gen Generator) http.Handler {
-	return New(s, questions)
+// New renvoie le routeur HTTP du quiz, sans création par PDF.
+func New(s *store.Store, questions []game.Question) http.Handler {
+	return NewWithGenerator(s, questions, nil)
 }
 
-// New renvoie le routeur HTTP du quiz.
-func New(s *store.Store, questions []game.Question) http.Handler {
+// NewWithGenerator renvoie le routeur ; gen == nil désactive la création par PDF.
+func NewWithGenerator(s *store.Store, questions []game.Question, gen Generator) http.Handler {
 	srv := &server{
 		store:     s,
 		questions: questions,
+		gen:       gen,
 		tmpl:      template.Must(template.ParseFS(files, "templates/*.html")),
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", srv.home)
 	mux.HandleFunc("POST /games", srv.createGame)
+	mux.HandleFunc("POST /games/pdf", srv.createFromPDF)
 	mux.HandleFunc("POST /join", srv.join)
 	mux.HandleFunc("GET /host/{code}", srv.hostView)
 	mux.HandleFunc("POST /host/{code}/start", srv.hostAction((*game.Game).Start))
@@ -57,7 +75,63 @@ func New(s *store.Store, questions []game.Question) http.Handler {
 }
 
 func (s *server) home(w http.ResponseWriter, r *http.Request) {
-	s.render(w, http.StatusOK, "home.html", nil)
+	s.render(w, http.StatusOK, "home.html", page{PDF: s.gen != nil})
+}
+
+// createFromPDF : l'hôte envoie un cours en PDF ; l'IA en tire n questions, puis la partie
+// est créée comme avec POST /games. Tout est vérifié AVANT d'appeler l'IA (qui coûte).
+func (s *server) createFromPDF(w http.ResponseWriter, r *http.Request) {
+	if s.gen == nil {
+		s.fail(w, errNoGenerator)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxPDFBytes+1<<20) // +1 Mo pour le reste du formulaire
+	pdf, n, err := readPDFForm(r)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	questions, err := s.gen(r.Context(), pdf, n)
+	if err != nil {
+		log.Printf("génération PDF : %v", err)
+		s.fail(w, fmt.Errorf("%w : %v", errGeneration, err))
+		return
+	}
+	code, host, err := s.store.Create(questions)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	setCookie(w, "host_"+code, host)
+	http.Redirect(w, r, "/host/"+code, http.StatusSeeOther)
+}
+
+// readPDFForm lit et vérifie le fichier "pdf" et le nombre "n" du formulaire.
+func readPDFForm(r *http.Request) ([]byte, int, error) {
+	f, _, err := r.FormFile("pdf")
+	var tooBig *http.MaxBytesError
+	if errors.As(err, &tooBig) {
+		return nil, 0, errTooBig
+	}
+	if err != nil {
+		return nil, 0, fmt.Errorf("%w : aucun fichier reçu", errBadPDF)
+	}
+	defer f.Close()
+	pdf, err := io.ReadAll(io.LimitReader(f, maxPDFBytes+1))
+	if err != nil {
+		return nil, 0, fmt.Errorf("%w : lecture impossible", errBadPDF)
+	}
+	if len(pdf) > maxPDFBytes {
+		return nil, 0, errTooBig
+	}
+	if !bytes.HasPrefix(pdf, []byte("%PDF-")) {
+		return nil, 0, fmt.Errorf("%w : ce fichier n'est pas un PDF", errBadPDF)
+	}
+	n, err := strconv.Atoi(r.FormValue("n"))
+	if err != nil || n < minGenerated || n > maxGenerated {
+		return nil, 0, fmt.Errorf("%w : le nombre de questions doit être entre %d et %d", errBadPDF, minGenerated, maxGenerated)
+	}
+	return pdf, n, nil
 }
 
 func (s *server) createGame(w http.ResponseWriter, r *http.Request) {
@@ -182,6 +256,7 @@ type page struct {
 	Answered    bool
 	MyChoice    int
 	Message     string
+	PDF         bool // accueil : création par PDF disponible
 }
 
 func newPage(g *game.Game) page {
@@ -219,8 +294,15 @@ func statusFor(err error) int {
 		return http.StatusNotFound
 	case errors.Is(err, game.ErrNotHost), errors.Is(err, game.ErrUnknownPlayer):
 		return http.StatusForbidden
-	case errors.Is(err, game.ErrInvalidPseudo), errors.Is(err, game.ErrInvalidChoice), errors.Is(err, errBadForm):
+	case errors.Is(err, game.ErrInvalidPseudo), errors.Is(err, game.ErrInvalidChoice), errors.Is(err, errBadForm),
+		errors.Is(err, errBadPDF):
 		return http.StatusBadRequest
+	case errors.Is(err, errTooBig):
+		return http.StatusRequestEntityTooLarge
+	case errors.Is(err, errGeneration):
+		return http.StatusBadGateway
+	case errors.Is(err, errNoGenerator):
+		return http.StatusServiceUnavailable
 	case errors.Is(err, game.ErrPseudoTaken), errors.Is(err, game.ErrAlreadyAnswered),
 		errors.Is(err, game.ErrGameAlreadyStarted), errors.Is(err, game.ErrInvalidTransition),
 		errors.Is(err, game.ErrNoPlayers), errors.Is(err, game.ErrNoOpenQuestion),
