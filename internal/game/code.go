@@ -23,10 +23,20 @@ func NewCode(r io.Reader) (string, error) {
 	return string(buf), nil
 }
 
-// ErrTooManyCollisions : stub.
-var ErrTooManyCollisions = errors.New("stub")
+// ErrTooManyCollisions : impossible de trouver un code libre (R2).
+var ErrTooManyCollisions = errors.New("trop de collisions de code de partie")
 
-// UniqueCode : stub, sera écrit à l'étape VERT.
+// UniqueCode génère des codes jusqu'à en trouver un pour lequel exists renvoie false.
+// 11 essais au maximum : 10 collisions puis un dernier essai (R2).
 func UniqueCode(r io.Reader, exists func(string) bool) (string, error) {
-	return "", nil
+	for i := 0; i < 11; i++ {
+		code, err := NewCode(r)
+		if err != nil {
+			return "", err
+		}
+		if !exists(code) {
+			return code, nil
+		}
+	}
+	return "", ErrTooManyCollisions
 }
