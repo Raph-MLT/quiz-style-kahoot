@@ -77,7 +77,7 @@ type Question struct {
 }
 
 // NewGame crée une partie en salle d'attente (R4).
-func NewGame(code, hostToken string, questions []Question) *Game {
+func NewGame(code, hostToken string, questions []Question, opts ...Option) *Game {
 	return &Game{code: code, hostToken: hostToken, questions: questions, state: Lobby}
 }
 
