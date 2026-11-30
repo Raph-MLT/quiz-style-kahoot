@@ -204,6 +204,16 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 - **Test ajouté après coup** : `TestValidateQuestions_R16`. Il était vert dès le départ, puisque le code venait de la refacto. Il a été ajouté parce que la couverture de `game` était tombée à 92,7 %.
 - **Non testé** : un vrai appel à l'API, puisqu'il faudrait une clé et que ce serait payant.
 
+## Historique, relecture, B1, B2, limite de coût, nettoyage
+- **Décisions de l'utilisateur** : historique = parties terminées + quiz réutilisables + détail par question, stockage en **fichiers JSON** (écart assumé avec « pas de base de données »), visible seulement par l'animateur (cookie), B2 par polling d'une version.
+- **game 🔴/🟢** : `TestVersion_B2`, `TestVersion_B2_Answer`, `TestStageVersion_B2` (une réponse ne recharge pas les autres joueurs), `TestReport_H3` (nil avant la fin), `TestSetQuestions_H2`, `TestQuestions_H2` (seulement l'hôte, en salle d'attente, copie).
+- **B1 🔴/🟢** : `TestTimer_B1_Points` (t = 0 → 1000, 10 s → 750, 15 s → 625, 19 s → 525, juste avant la fin → 500, réponse fausse → 0), `TestTimer_B1_TimeUp` (pile à la fin → refusée), `TestTimer_B1_Tick`, `TestTimer_B1_RestartsEachQuestion` (875), `TestTimer_B1_TimeLeft`. Le chrono est **optionnel** (`WithTimer`) : sans lui, R21 (1000) reste vrai et aucun test du MVP n'a changé.
+- **store 🔴/🟢** : `TestWith_B1_TimerTicks`, `TestPrune`.
+- **history 🔴/🟢** : `TestQuizzes_H1` (redémarrage, ordre, isolation entre animateurs), `TestUpdateQuiz_H2`, `TestGames_H1`, `TestBadOwner` (« ../../etc/passwd » refusé, aucun fichier créé), `TestCorruptedFile` (fichier abîmé **jamais écrasé**), `TestConcurrentSaves`.
+- **web 🔴/🟢** : `TestOwnerCookie_H1`, `TestHistory_H1_H3`, `TestHistoryCSV_H3` (CSV exact écrit à la main, `=1+1` neutralisé), `TestQuizLibrary_H1` (relance sans rappeler l'IA), `TestEditQuestions_H2`, `TestVersionEndpoint_B2`, `TestRateLimit_C1`, `TestTimerDisplay_B1`. Tous les tests web ont été verts au premier essai après l'implémentation.
+- **✅ Mutations** (13, toutes détectées) : CSV sans neutralisation, limite `>=` → `>`, bonne réponse mal recalculée en relecture, historique d'un autre animateur visible, partie non enregistrée, version joueur = version hôte, chrono « pile à la fin » accepté, points sans le temps, identifiant non vérifié, fichier abîmé écrasé, pas de `Tick` dans `With`. Au premier essai, 3 mutations ne compilaient pas : elles ont été réécrites.
+- **Essai réel dans Chromium** : l'hôte voit arriver les joueurs **sans recharger** ; les joueurs passent à la question **sans recharger** ; la correction faite en relecture se retrouve dans la partie et le CSV ; le fichier JSON est bien créé.
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
@@ -235,3 +245,9 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 | HTTP : codes et pages d'erreur | `TestJoin_HTTP`, `TestHostRoutes_R14`, `TestStart_R13_HTTP`, `TestAnswer_HTTP`, `TestLeaderboard_HTTP`, `TestPlayView_Forbidden` |
 | Sécurité : XSS et cookies | `TestPseudoIsEscaped`, `TestCreateGame_R1_R3_R4`, `TestJoin_HTTP` (HttpOnly) |
 | Quiz par PDF | `TestGenerate_Request`, `TestGenerate_Questions`, `TestGenerate_Errors`, `TestHome_PDFForm`, `TestCreateFromPDF_*` |
+| B1 chrono | `TestTimer_B1_*`, `TestWith_B1_TimerTicks`, `TestTimerDisplay_B1` |
+| B2 actualisation | `TestVersion_B2*`, `TestStageVersion_B2`, `TestVersionEndpoint_B2` |
+| H1 historique | `TestQuizzes_H1`, `TestGames_H1`, `TestOwnerCookie_H1`, `TestHistory_H1_H3`, `TestQuizLibrary_H1`, `TestBadOwner`, `TestCorruptedFile`, `TestConcurrentSaves` |
+| H2 relecture | `TestSetQuestions_H2`, `TestQuestions_H2`, `TestUpdateQuiz_H2`, `TestEditQuestions_H2` |
+| H3 détail / CSV | `TestReport_H3`, `TestHistory_H1_H3`, `TestHistoryCSV_H3` |
+| Limite de coût / nettoyage | `TestRateLimit_C1`, `TestPrune` |

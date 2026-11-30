@@ -30,6 +30,24 @@ go run ./cmd/server -addr :9000 -questions mes_questions.json
 
 Le PDF est envoyé à l'API Claude (modèle `claude-opus-5-5`). L'IA doit répondre dans un format JSON imposé, puis ses questions passent **les mêmes contrôles que `questions.json`** (R16) : de 2 à 4 choix, une bonne réponse dans les limites, pas de texte vide. Si l'IA refuse ou se trompe de format, la partie n'est pas créée et une page d'erreur s'affiche.
 
+## Historique, quiz réutilisables, relecture, chrono
+
+- **Historique** (lien en haut de chaque page) : tes quiz enregistrés et tes parties terminées, avec le classement, le taux de réussite par question, qui a répondu quoi, et un **export CSV**. L'historique est lié à ton navigateur par le cookie `animateur`, posé à la création de ta première partie : un autre navigateur ne voit rien. Les données sont dans `data/<identifiant>.json` (un fichier par animateur). Elles survivent aux redémarrages, et le dossier est ignoré par git.
+- **Quiz réutilisables** : chaque quiz généré à partir d'un PDF est enregistré, avec le nom du fichier comme titre. Le bouton « Lancer » de l'historique crée une nouvelle partie avec ce quiz **sans repayer l'IA**.
+- **Relecture** : en salle d'attente, « Relire / corriger les questions » permet de modifier les textes, les choix et la bonne réponse. La correction s'applique à la partie **et** au quiz enregistré.
+- **Chrono** (bonus B1) : 20 s par question par défaut. Points = 500 + 500 × temps restant / durée, arrondi à l'entier inférieur. Le serveur fait foi : une réponse arrivée à la fin du temps ou après est refusée, et la question se ferme toute seule.
+- **Actualisation automatique** (bonus B2) : toutes les 1,5 s, les pages demandent à `/games/{code}/version` si quelque chose a changé, et se rechargent seulement dans ce cas. Les pages joueurs ne suivent que les *étapes* : elles ne se rechargent pas à chaque réponse d'un camarade. Le script (`static/poll.js`, moins de 20 lignes) ne contient aucune règle du jeu.
+- **Limite de coût** : 10 générations par PDF et par heure au maximum (réglable). Au-delà, la page renvoie 429 et l'IA n'est pas appelée.
+- **Nettoyage** : les parties sans activité depuis 6 h sont supprimées de la mémoire. L'historique, lui, reste.
+
+Options du serveur :
+
+```bash
+go run ./cmd/server -chrono 30s -max-pdf 5 -data /chemin/vers/historique
+```
+
+`-chrono 0` désactive le chrono (on revient alors à 1000 points par bonne réponse, R21).
+
 ## Lancer les tests
 
 ```bash
@@ -73,6 +91,12 @@ Les tests ne font **aucun appel payant** : l'API Claude est remplacée par un fa
 | GET | `/play/{code}` | Vue joueur : attente, question avec les choix, résultat, classement | 403 si le cookie joueur est absent ou faux, 404 |
 | POST | `/play/{code}/answer` | Champs `question` et `choice` (des index, rien d'autre) | 403, 400 (choix invalide), 409 (déjà répondu, question fermée, ou mauvaise question) |
 | GET | `/games/{code}/leaderboard` | Classement | 404 |
+| GET | `/games/{code}/version` | Compteur de changements (`?vue=joueur` : seulement les étapes), pour l'actualisation automatique | 404 |
+| GET/POST | `/host/{code}/questions` | Relecture et correction des questions (hôte, salle d'attente) | 403, 409 partie démarrée, 400 question invalide |
+| GET | `/historique` | Quiz et parties de l'animateur (cookie `animateur`) | |
+| GET | `/historique/parties/{id}` | Détail d'une partie terminée | 404, y compris pour la partie d'un autre animateur |
+| GET | `/historique/parties/{id}/csv` | Export CSV `question,pseudo,réponse,correct` (formules neutralisées) | 404 |
+| POST | `/quizzes/{id}/play` | Relance une partie avec un quiz enregistré | 404 |
 | GET | `/static/style.css` | Feuille de style | |
 
 Chaque erreur affiche aussi une page HTML lisible, avec un lien vers l'accueil.
@@ -106,9 +130,10 @@ Si une étape ne donne pas le résultat attendu, note son numéro et ce que tu a
 
 Les tests prouvent que les règles écrites sont respectées. **Ils ne prouvent pas que l'application est parfaite.** Voici en particulier ce qu'ils ne prouvent pas :
 
-- **Pas d'actualisation automatique** (MVP) : il faut actualiser les pages à la main. C'est prévu dans le bonus B2.
-- **Pas de chronomètre** (bonus B1). Si un joueur ne répond jamais, l'hôte doit fermer la question lui-même.
-- **Les données sont perdues au redémarrage** : tout est en mémoire. Les parties terminées ne sont jamais supprimées, donc la mémoire grossit avec le temps.
+- **L'historique dépend d'un cookie.** Effacer ses cookies ou changer de navigateur fait « perdre » son historique : les fichiers restent sur le serveur, mais plus rien ne permet de les retrouver. Il n'y a pas de comptes utilisateur.
+- **Les parties en cours sont perdues au redémarrage** (elles sont en mémoire). Seules les parties *terminées* et les quiz sont enregistrés sur disque, en clair et sans chiffrement.
+- **L'actualisation automatique demande JavaScript.** Sans lui, le bouton « Actualiser la page » reste disponible. Avec 30 joueurs, le serveur reçoit environ 20 requêtes `/version` par seconde, ce qui reste léger.
+- **Le compte à rebours affiché est indicatif.** Seule l'horloge du serveur compte. Avec un réseau lent, un joueur peut voir « 1 s » et recevoir quand même « temps écoulé ».
 - **Montée en charge non testée.** Un seul verrou protège *toutes* les parties. C'est suffisant pour une classe, mais rien n'a été mesuré avec des centaines de joueurs.
 - **Cookies sans HTTPS** : ils sont `HttpOnly` et `SameSite=Lax`, mais pas `Secure`. Sur un réseau public, quelqu'un pourrait intercepter un token. Il faut un HTTPS (reverse proxy) avant une vraie mise en ligne.
 - **Pas de protection CSRF dédiée.** `SameSite=Lax` bloque la plupart des envois de formulaire depuis un autre site, mais il n'y a pas de jeton CSRF.
