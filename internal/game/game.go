@@ -1,6 +1,7 @@
 package game
 
 import (
+	"encoding/hex"
 	"errors"
 	"io"
 	"slices"
@@ -43,7 +44,7 @@ func (g *Game) Code() string { return g.code }
 
 func (g *Game) PlayerCount() int { return len(g.players) }
 
-// Join ajoute un joueur à la partie (R5). Le token (R10) n'est pas encore généré.
+// Join valide le pseudo (R7, R8), puis ajoute le joueur et renvoie son token secret (R5, R10).
 func (g *Game) Join(pseudo string, src io.Reader) (string, error) {
 	pseudo = strings.TrimSpace(pseudo)
 	if n := utf8.RuneCountInString(pseudo); n < minPseudoLen || n > maxPseudoLen {
@@ -54,8 +55,12 @@ func (g *Game) Join(pseudo string, src io.Reader) (string, error) {
 			return "", ErrPseudoTaken
 		}
 	}
+	buf := make([]byte, 16)
+	if _, err := io.ReadFull(src, buf); err != nil {
+		return "", err
+	}
 	g.players = append(g.players, pseudo)
-	return "", nil
+	return hex.EncodeToString(buf), nil
 }
 
 // Players renvoie une copie des pseudos, dans l'ordre d'arrivée.
