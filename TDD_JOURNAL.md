@@ -30,6 +30,17 @@
 - **🟢 Vert** : la struct `Game {code, state}`, et `NewGame` qui met l'état à `Lobby`. `PlayerCount` renvoie 0 en dur, en attendant R5.
 - **🔵 Refacto** : la méthode `State.String()` rend les messages d'échec lisibles.
 
+## ✅ Test de mutation : groupe « création » (R1, R2, R4)
+| Mutation | Test qui rougit |
+|---|---|
+| `'0'` remplace `'2'` dans l'alphabet | `TestNewCode_R1_FixedBytes` (`"034567"`, want `"234567"`) |
+| `% 30` au lieu de `% 31` | `TestNewCode_R1_FixedBytes` (`"222222"`, want `"ZZZZZZ"`) |
+| 10 essais au lieu de 11 | `TestUniqueCode_R2` (`exists appelé 10 fois, want 11`) |
+| `!exists` → `exists` | `TestUniqueCode_R2` (`exists appelé 11 fois, want 1`) |
+| nouvelle partie en état inconnu | `TestNewGame_R4` (`State() = inconnu, want Lobby`) |
+
+Les 5 mutations ont été détectées, et le code a été restauré avec `git checkout`.
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
