@@ -109,6 +109,24 @@ Les 5 mutations ont été détectées, et le code a été restauré avec `git ch
 - **🟢 Vert** : `if g.state != Lobby { return "", ErrGameAlreadyStarted }` au début de `Join`.
 - **🔵 Refacto** : rien.
 
+## ✅ Test de mutation : groupes « rejoindre » (R5 à R10) et « déroulement » (R12 à R15)
+| Mutation | Test qui rougit |
+|---|---|
+| Join n'ajoute pas le joueur | `TestJoin_R5` |
+| pas de `TrimSpace` | `TestJoin_R7_PseudoValidation` |
+| maximum 21 au lieu de 20 | `TestJoin_R7_PseudoValidation` |
+| `len` (octets) au lieu des runes | `TestJoin_R7_PseudoValidation` (cas « 20 é ») |
+| comparaison sensible à la casse | `TestJoin_R8_PseudoTaken` |
+| contrôle d'état de Join supprimé | `TestJoin_R9_OnlyInLobby` |
+| source lue avant la validation | `TestJoin_R10_ValidationBeforeToken` |
+| Start accepté depuis tout état | `TestTransitions_R12_R15` |
+| `== 0` devient `< 0` | `TestStart_R13_NoPlayers` |
+| token hôte vide accepté | `TestHostOnly_R14` |
+| `isHost` toujours vrai | `TestHostOnly_R14` |
+| `len-1` devient `len-2` | `TestTransitions_R12_R15` |
+
+**Leçon** : au premier essai, 3 mutations étaient « rouges » seulement parce que le code **ne compilait plus** (un import inutilisé, ou un `sed` qui touchait la mauvaise fonction). Ce n'est pas une détection. Le script de mutation signale maintenant les échecs de compilation, et les 3 mutations ont été réécrites pour compiler. Les 12 mutations sont toutes détectées par un vrai test.
+
 ## Tableau règle → tests
 | Règle | Tests |
 |---|---|
