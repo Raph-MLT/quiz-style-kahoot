@@ -59,6 +59,7 @@ type Game struct {
 	state     State
 	current   int // index de la question en cours
 	players   []*player
+	version   int // augmente à chaque changement visible (B2)
 }
 
 // player : un joueur et son token secret.
@@ -104,6 +105,7 @@ func (g *Game) Join(pseudo string, src io.Reader) (string, error) {
 		return "", err
 	}
 	g.players = append(g.players, &player{pseudo: pseudo, token: token, answers: map[int]int{}})
+	g.version++
 	return token, nil
 }
 
@@ -148,6 +150,7 @@ func (g *Game) Start(hostToken string) error {
 	}
 	g.state = QuestionOpen
 	g.current = 0
+	g.version++
 	return nil
 }
 
@@ -170,6 +173,7 @@ func (g *Game) Next(hostToken string) error {
 	default:
 		return ErrInvalidTransition
 	}
+	g.version++
 	return nil
 }
 
@@ -209,6 +213,7 @@ func (g *Game) Answer(playerToken string, question, choice int) error {
 	if g.AnswerCount() == len(g.players) {
 		g.state = QuestionClosed // R20 : tout le monde a répondu
 	}
+	g.version++
 	return nil
 }
 
