@@ -172,11 +172,15 @@ func (g *Game) Next(hostToken string) error {
 	return nil
 }
 
-// isHost dit si token est le token hôte (R14). Un token hôte vide n'autorise personne.
-// subtle.ConstantTimeCompare prend toujours le même temps : on ne peut pas deviner
-// le token en mesurant la durée de la comparaison.
+// isHost dit si token est le token hôte (R14).
 func (g *Game) isHost(token string) bool {
-	return g.hostToken != "" && subtle.ConstantTimeCompare([]byte(token), []byte(g.hostToken)) == 1
+	return sameToken(token, g.hostToken)
+}
+
+// sameToken compare deux tokens en temps constant (subtle.ConstantTimeCompare) : on ne peut
+// pas deviner un token en mesurant la durée de la comparaison. Un token vide n'est jamais valide.
+func sameToken(given, expected string) bool {
+	return expected != "" && subtle.ConstantTimeCompare([]byte(given), []byte(expected)) == 1
 }
 
 // CurrentQuestion renvoie l'index de la question en cours.
@@ -204,7 +208,7 @@ func (g *Game) Answer(playerToken string, question, choice int) error {
 // playerByToken renvoie le joueur qui a ce token, ou nil.
 func (g *Game) playerByToken(token string) *player {
 	for _, p := range g.players {
-		if token != "" && subtle.ConstantTimeCompare([]byte(token), []byte(p.token)) == 1 {
+		if sameToken(token, p.token) {
 			return p
 		}
 	}
