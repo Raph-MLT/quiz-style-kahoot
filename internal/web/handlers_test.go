@@ -2,6 +2,7 @@ package web
 
 import (
 	"crypto/rand"
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -235,7 +236,8 @@ func TestAnswerHiddenUntilClosed(t *testing.T) {
 			t.Errorf("%s : la bonne réponse apparaît avant la fermeture", name)
 		}
 	}
-	if body := pages["joueur"].Body.String(); !strings.Contains(body, "Combien font 2 + 2 ?") || !strings.Contains(body, "Quatre") {
+	// html/template écrit « + » en « &#43; » : on compare le texte tel que l'utilisateur le voit.
+	if body := html.UnescapeString(pages["joueur"].Body.String()); !strings.Contains(body, "Combien font 2 + 2 ?") || !strings.Contains(body, "Quatre") {
 		t.Errorf("page joueur sans la question ou les choix")
 	}
 	send(h, "POST", "/host/"+code+"/next", url.Values{}, host) // fermeture

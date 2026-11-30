@@ -1,0 +1,20 @@
+:root { --fg: #1d1d1f; --bg: #f5f5f7; --card: #fff; --accent: #4b3fd8; --ok: #1a7f37; --ko: #c62828; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 18px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+main { max-width: 40rem; margin: 0 auto; padding: 1rem; }
+h1 a { color: var(--accent); text-decoration: none; }
+section, table { background: var(--card); border-radius: 12px; padding: 1rem; margin-bottom: 1rem; }
+label { display: block; margin-bottom: .75rem; }
+input { display: block; width: 100%; padding: .6rem; font-size: 1rem; border: 1px solid #ccc; border-radius: 8px; }
+button, .button { display: inline-block; padding: .7rem 1.2rem; font-size: 1rem; border: 0; border-radius: 8px;
+  background: var(--accent); color: #fff; cursor: pointer; text-decoration: none; }
+.secondary { background: #e3e3e8; color: var(--fg); }
+.code { font-size: 1.5rem; letter-spacing: .15em; }
+.question { font-size: 1.3rem; font-weight: 600; }
+form.choices { display: grid; gap: .6rem; grid-template-columns: 1fr 1fr; }
+form.choices button { padding: 1.2rem; font-size: 1.1rem; }
+li.correct, p.correct { color: var(--ok); font-weight: 700; }
+.win { color: var(--ok); font-weight: 600; }
+.lose, .error { color: var(--ko); font-weight: 600; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: .4rem; border-bottom: 1px solid #eee; }

@@ -137,7 +137,7 @@ const (
 
 // Start ouvre la première question (R12), s'il y a au moins un joueur (R13).
 func (g *Game) Start(hostToken string) error {
-	if !g.isHost(hostToken) {
+	if !g.IsHost(hostToken) {
 		return ErrNotHost
 	}
 	if g.state != Lobby {
@@ -154,7 +154,7 @@ func (g *Game) Start(hostToken string) error {
 // Next ferme la question ouverte, ou passe à la suivante,
 // ou termine la partie après la dernière (R12, R15).
 func (g *Game) Next(hostToken string) error {
-	if !g.isHost(hostToken) {
+	if !g.IsHost(hostToken) {
 		return ErrNotHost
 	}
 	switch g.state {
@@ -173,8 +173,8 @@ func (g *Game) Next(hostToken string) error {
 	return nil
 }
 
-// isHost dit si token est le token hôte (R14).
-func (g *Game) isHost(token string) bool {
+// IsHost dit si token est le token hôte (R14).
+func (g *Game) IsHost(token string) bool {
 	return sameToken(token, g.hostToken)
 }
 

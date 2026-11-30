@@ -1,0 +1,33 @@
+{{template "top"}}
+<p>Code de la partie : <strong class="code">{{.Code}}</strong></p>
+
+{{if eq .State "lobby"}}
+  <h2>Salle d'attente ({{len .Players}} joueur{{if gt (len .Players) 1}}s{{end}})</h2>
+  <ul>{{range .Players}}<li>{{.}}</li>{{else}}<li>Personne pour l'instant.</li>{{end}}</ul>
+  <form method="post" action="/host/{{.Code}}/start"><button>Démarrer la partie</button></form>
+  {{template "refresh"}}
+
+{{else if eq .State "question"}}
+  <h2>Question {{.QNum}} / {{.QCount}}</h2>
+  <p class="question">{{.Question}}</p>
+  <ol class="choices">{{range .Choices}}<li>{{.}}</li>{{end}}</ol>
+  <p>{{.AnswerCount}} / {{len .Players}} réponses</p>
+  <form method="post" action="/host/{{.Code}}/next"><button>Fermer la question</button></form>
+  {{template "refresh"}}
+
+{{else if eq .State "closed"}}
+  <h2>Question {{.QNum}} / {{.QCount}} : fermée</h2>
+  <p class="question">{{.Question}}</p>
+  <ol class="choices">{{range $i, $c := .Choices}}<li{{if eq $i $.Correct}} class="correct"{{end}}>{{$c}}</li>{{end}}</ol>
+  <p>Bonne réponse : {{index .Choices .Correct}}</p>
+  {{template "ranking" .Leaderboard}}
+  <form method="post" action="/host/{{.Code}}/next">
+    <button>{{if eq .QNum .QCount}}Voir le classement final{{else}}Question suivante{{end}}</button>
+  </form>
+
+{{else}}
+  <h2>Partie terminée : classement final</h2>
+  {{template "ranking" .Leaderboard}}
+  <p><a class="button" href="/">Retour à l'accueil</a></p>
+{{end}}
+{{template "bottom"}}

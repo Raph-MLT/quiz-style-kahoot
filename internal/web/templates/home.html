@@ -1,0 +1,16 @@
+{{template "top"}}
+<section>
+  <h2>Rejoindre une partie</h2>
+  <form method="post" action="/join">
+    <label>Code de la partie <input name="code" required maxlength="10" autocomplete="off" autocapitalize="characters"></label>
+    <label>Pseudo <input name="pseudo" required maxlength="20" autocomplete="off"></label>
+    <button>Rejoindre</button>
+  </form>
+</section>
+<section>
+  <h2>Animer une partie</h2>
+  <form method="post" action="/games">
+    <button>Créer une partie</button>
+  </form>
+</section>
+{{template "bottom"}}

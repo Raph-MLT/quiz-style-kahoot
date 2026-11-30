@@ -1,0 +1,29 @@
+{{define "top"}}<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main>
+<h1><a href="/">Quiz</a></h1>
+{{end}}
+
+{{define "bottom"}}
+</main>
+</body>
+</html>
+{{end}}
+
+{{define "ranking"}}
+<table class="ranking">
+  <thead><tr><th>Rang</th><th>Pseudo</th><th>Points</th></tr></thead>
+  <tbody>
+  {{range .}}<tr><td>{{.Rank}}</td><td>{{.Pseudo}}</td><td>{{.Score}}</td></tr>{{end}}
+  </tbody>
+</table>
+{{end}}
+
+{{define "refresh"}}<p><a class="button secondary" href="">Actualiser la page</a></p>{{end}}
