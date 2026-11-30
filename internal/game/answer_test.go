@@ -137,3 +137,78 @@ func TestAnswer_R19_OnlyOnce(t *testing.T) {
 		}
 	})
 }
+
+// R20 : la question se ferme quand l'hôte la ferme, ou dès que TOUS les joueurs ont répondu.
+func TestAnswer_R20_AutoClose(t *testing.T) {
+	t.Run("1 réponse sur 2 : reste ouverte", func(t *testing.T) {
+		g, tok := newPlayingGame(t, []string{"start"}, "Raph", "Léa")
+		_ = g.Answer(tok["Raph"], 0, 1)
+		if got := g.State(); got != QuestionOpen {
+			t.Errorf("State() = %v, want %v", got, QuestionOpen)
+		}
+	})
+	t.Run("2 réponses sur 2 : fermée, même question", func(t *testing.T) {
+		g, tok := newPlayingGame(t, []string{"start"}, "Raph", "Léa")
+		_ = g.Answer(tok["Raph"], 0, 1)
+		if err := g.Answer(tok["Léa"], 0, 0); err != nil {
+			t.Fatalf("Answer(Léa) err = %v", err)
+		}
+		if got := g.State(); got != QuestionClosed {
+			t.Errorf("State() = %v, want %v", got, QuestionClosed)
+		}
+		if got := g.CurrentQuestion(); got != 0 {
+			t.Errorf("CurrentQuestion() = %d, want 0", got)
+		}
+	})
+	t.Run("1 seul joueur qui répond : fermée", func(t *testing.T) {
+		g, tok := newPlayingGame(t, []string{"start"}, "Raph")
+		_ = g.Answer(tok["Raph"], 0, 0)
+		if got := g.State(); got != QuestionClosed {
+			t.Errorf("State() = %v, want %v", got, QuestionClosed)
+		}
+	})
+	t.Run("réponse refusée du dernier joueur : reste ouverte", func(t *testing.T) {
+		g, tok := newPlayingGame(t, []string{"start"}, "Raph", "Léa")
+		_ = g.Answer(tok["Raph"], 0, 1)
+		_ = g.Answer(tok["Léa"], 0, 7) // ErrInvalidChoice
+		if got := g.State(); got != QuestionOpen {
+			t.Errorf("State() = %v, want %v", got, QuestionOpen)
+		}
+	})
+	t.Run("après fermeture auto, Next ouvre la question suivante", func(t *testing.T) {
+		g, tok := newPlayingGame(t, []string{"start"}, "Raph")
+		_ = g.Answer(tok["Raph"], 0, 1)
+		if err := g.Next(testHost); err != nil {
+			t.Fatalf("Next err = %v, want nil", err)
+		}
+		if g.State() != QuestionOpen || g.CurrentQuestion() != 1 {
+			t.Errorf("après Next : %v n°%d, want Question n°1", g.State(), g.CurrentQuestion())
+		}
+		if got := g.AnswerCount(); got != 0 {
+			t.Errorf("AnswerCount() sur n°1 = %d, want 0", got)
+		}
+	})
+	t.Run("fermeture auto de la dernière, puis Next : Finished", func(t *testing.T) {
+		g, tok := newPlayingGame(t, []string{"start", "next", "next"}, "Raph")
+		_ = g.Answer(tok["Raph"], 1, 0)
+		if err := g.Next(testHost); err != nil {
+			t.Fatalf("Next err = %v", err)
+		}
+		if got := g.State(); got != Finished {
+			t.Errorf("State() = %v, want %v", got, Finished)
+		}
+	})
+	t.Run("l'hôte ferme avant que tous aient répondu", func(t *testing.T) {
+		g, tok := newPlayingGame(t, []string{"start"}, "Raph", "Léa")
+		_ = g.Answer(tok["Raph"], 0, 1)
+		if err := g.Next(testHost); err != nil {
+			t.Fatalf("Next err = %v", err)
+		}
+		if got := g.State(); got != QuestionClosed {
+			t.Errorf("State() = %v, want %v", got, QuestionClosed)
+		}
+		if err := g.Answer(tok["Léa"], 0, 1); !errors.Is(err, ErrNoOpenQuestion) {
+			t.Errorf("réponse après fermeture err = %v, want %v", err, ErrNoOpenQuestion)
+		}
+	})
+}
