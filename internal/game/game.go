@@ -16,7 +16,11 @@ var (
 	ErrInvalidTransition  = errors.New("action impossible dans l'état actuel de la partie") // R12
 	ErrNoPlayers          = errors.New("impossible de démarrer : aucun joueur")             // R13
 	ErrNotHost            = errors.New("action réservée à l'hôte de la partie")             // R14
-	ErrGameAlreadyStarted = errors.New("la partie a déjà commencé")                         // R9
+	ErrUnknownPlayer      = errors.New("stub")
+	ErrNoOpenQuestion     = errors.New("stub")
+	ErrWrongQuestion      = errors.New("stub")
+	ErrInvalidChoice      = errors.New("stub")
+	ErrGameAlreadyStarted = errors.New("la partie a déjà commencé") // R9
 )
 
 // State est l'état d'une partie. La valeur 0 veut dire « inconnu » :
@@ -176,3 +180,7 @@ func (g *Game) isHost(token string) bool {
 
 // CurrentQuestion renvoie l'index de la question en cours.
 func (g *Game) CurrentQuestion() int { return g.current }
+
+// Answer, AnswerCount : stubs, seront écrits à l'étape VERT.
+func (g *Game) Answer(playerToken string, question, choice int) error { return nil }
+func (g *Game) AnswerCount() int                                      { return -1 }
