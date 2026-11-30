@@ -11,6 +11,12 @@ import (
 // ErrInvalidQuiz : le fichier de questions est refusé (R16).
 var ErrInvalidQuiz = errors.New("fichier de questions invalide")
 
+// Nombre de choix autorisés par question (R16).
+const (
+	minChoices = 2
+	maxChoices = 4
+)
+
 // LoadQuestions lit un tableau JSON de questions et refuse tout fichier invalide (R16).
 func LoadQuestions(r io.Reader) ([]Question, error) {
 	// Answer est un pointeur : on distingue « absent » (nil) de « 0 ».
@@ -33,8 +39,8 @@ func LoadQuestions(r io.Reader) ([]Question, error) {
 		if strings.TrimSpace(q.Text) == "" {
 			return nil, fmt.Errorf("%w : question %d : texte vide", ErrInvalidQuiz, n)
 		}
-		if len(q.Choices) < 2 || len(q.Choices) > 4 {
-			return nil, fmt.Errorf("%w : question %d : %d choix (il en faut 2 à 4)", ErrInvalidQuiz, n, len(q.Choices))
+		if len(q.Choices) < minChoices || len(q.Choices) > maxChoices {
+			return nil, fmt.Errorf("%w : question %d : %d choix (il en faut %d à %d)", ErrInvalidQuiz, n, len(q.Choices), minChoices, maxChoices)
 		}
 		for j, c := range q.Choices {
 			if strings.TrimSpace(c) == "" {
